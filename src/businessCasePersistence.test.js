@@ -135,3 +135,12 @@ test("read-only agent project is never persisted by the browser", async () => {
   const persisted = await persistIntelligenceProject(client, project, { role: "agent", id: "agent-2" });
   assert.equal(persisted, null);
 });
+
+test("server-authorized collaborator can persist the linked case without promotion or reassignment",async()=>{
+  const project=defaultProject();project.id=draftCaseId;project.crm.businessCaseRecordId=draftCaseId;
+  project.crm.opportunityId=opportunityId;project.crm.agentId='lead';project.crm.agentAccessMode='collaborator';
+  const calls=[];const client={rpc:async(name,args)=>{calls.push({name,args});return {data:15};}};
+  const saved=await persistIntelligenceProject(client,project,{role:'agent',id:'collaborator'});
+  assert.equal(saved.caseId,draftCaseId);assert.deepEqual(calls.map(x=>x.name),['save_business_case_intelligence']);
+  assert.equal(project.crm.agentId,'lead');
+});
