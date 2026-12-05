@@ -1,3 +1,17 @@
+// One initial investment followed by positive monthly receipts has a unique IRR.
+export function financingIrr(principal, receipts, delayMonths = 0) {
+  if (!Number.isFinite(principal) || principal <= 0 || !receipts.length || receipts.some(value => !Number.isFinite(value) || value <= 0) || !Number.isInteger(delayMonths) || delayMonths < 0) throw new Error("invalid_cashflows");
+  const npv = rate => receipts.reduce((sum, value, index) => sum + value * Math.exp(-Math.log1p(rate) * (index + 1 + delayMonths)), -principal);
+  let low = -.5, high = 1;
+  while (npv(high) > 0 && high < 1e6) high *= 2;
+  if (npv(low) < 0 || npv(high) > 0) throw new Error("irr_not_bracketed");
+  for (let iteration = 0; iteration < 120; iteration++) {
+    const mid = (low + high) / 2;
+    if (npv(mid) > 0) low = mid; else high = mid;
+  }
+  return Math.expm1(12 * Math.log1p((low + high) / 2)) * 100;
+}
+
 // Explicit export boundary: never include catalogue costs, commissions or internal margins.
 export function investorReportModel(project, result, generatedAt = new Date().toISOString()) {
   if (result.dealType !== "finance") throw new Error("finance_only");
@@ -13,6 +27,7 @@ export function investorReportModel(project, result, generatedAt = new Date().to
   if (Math.abs(payment - expected) > 0.01) throw new Error("payment_mismatch");
   let balance = principal;
   const annual = [];
+  const monthlyReceipts = [];
   for (let year = 1; year <= years; year++) {
     const opening = balance;
     let interest = 0, repayments = 0, receipts = 0;
@@ -20,17 +35,27 @@ export function investorReportModel(project, result, generatedAt = new Date().to
       const charge = balance * monthlyRate;
       const repayment = year === years && month === 12 ? balance : payment - charge;
       interest += charge; repayments += repayment; receipts += charge + repayment;
+      monthlyReceipts.push(charge + repayment);
       balance = Math.max(0, balance - repayment);
     }
     annual.push({ year, opening, receipts, interest, principal: repayments, closing: balance });
   }
+  const totalReceipts = annual.reduce((sum, row) => sum + row.receipts, 0);
+  const grossIrr = financingIrr(principal, monthlyReceipts);
+  const scenario = (key, haircut, delay) => {
+    const receipts = monthlyReceipts.map(value => value * (1 - haircut));
+    const total = receipts.reduce((sum, value) => sum + value, 0);
+    return { key, grossIrr: financingIrr(principal, receipts, delay), grossProfit: total - principal, moic: total / principal };
+  };
   return {
     projectName: String(project.project?.name || ""), customer: String(project.customer?.name || ""),
     businessCase: String(project.project?.businessCaseId || ""), currency: String(project.project?.currency || "EUR"),
     country: String(project.customer?.country || ""), language: ["da", "it", "en", "es"].includes(project.language) ? project.language : "en",
     sourceUpdatedAt: String(project.updatedAt || ""), generatedAt, capex, upfront, principal,
     years, months: years * 12, nominalRate: rate, effectiveRate: ((1 + monthlyRate) ** 12 - 1) * 100,
-    monthlyPayment: payment, totalReceipts: annual.reduce((s, row) => s + row.receipts, 0),
+    monthlyPayment: payment, totalReceipts, grossIrr, grossRoi: (totalReceipts / principal - 1) * 100, moic: totalReceipts / principal,
+    netIrr: null, netProfit: null, dscr: null,
+    scenarios: [scenario("base", 0, 0), scenario("delay", 0, 3), scenario("loss", .05, 0)],
     grossInterest: annual.reduce((s, row) => s + row.interest, 0), annual,
   };
 }

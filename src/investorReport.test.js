@@ -9,9 +9,11 @@ test("PDF renders all supported languages without leaking private project fields
     const project = { language, project: { name: "Project", businessCaseId: "QA-REPORT", currency: "EUR" }, customer: { name: "Customer" }, assumptions: { interestRate: 0 }, privateMarker: "DO_NOT_EXPORT_INTERNAL" };
     const pdf = createInvestorPdf(project, { dealType: "finance", totalCapex: 1200, financingYears: 1, financingMonthlyPayment: 100, netProjectProfit: "DO_NOT_EXPORT_PROFIT" });
     const text = pdf.output();
-    assert.equal(pdf.getNumberOfPages(), 2);
+    assert.equal(pdf.getNumberOfPages(), 3);
     assert.ok(text.includes("QA-REPORT"));
     assert.ok(!text.includes("DO_NOT_EXPORT"));
+    assert.ok(text.includes("MOIC"));
+    assert.ok(text.includes("DSCR"));
   }
 });
 test("investor schedule reconciles with the existing calculation engine and leaves input unchanged", () => {

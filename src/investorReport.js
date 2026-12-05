@@ -10,6 +10,7 @@ export function createInvestorPdf(project, result) {
   const locale = { da: "da-DK", it: "it-IT", en: "en-GB", es: "es-ES" }[model.language];
   const money = value => new Intl.NumberFormat(locale, { style: "currency", currency: model.currency }).format(value).replace(/\u00a0/g, " ");
   const pct = value => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)}%`;
+  const multiple = value => `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}x`;
   const date = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(locale) : "-";
   const doc = new jsPDF();
   doc.setProperties({ title: `${t.title} - ${model.businessCase}`, author: "VIMALUX", subject: t.preliminary });
@@ -21,14 +22,22 @@ export function createInvestorPdf(project, result) {
   for (const text of [t.preliminary, model.projectName, `${model.customer} | ${model.country} | ${model.businessCase} | ${model.currency}`]) {
     const lines = doc.splitTextToSize(text, 180); doc.text(lines, 14, y); y += lines.length * 5 + 2;
   }
+  const kpis = [[t.principal, money(model.principal)], [t.irr, pct(model.grossIrr)], [t.profit, money(model.grossInterest)],
+    [t.roi, pct(model.grossRoi)], [t.moic, multiple(model.moic)], [t.term, `${model.months} ${t.months}`]];
+  kpis.forEach(([label, value], index) => {
+    const x = 14 + (index % 3) * 62, top = y + Math.floor(index / 3) * 31;
+    doc.setFillColor(239, 247, 248); doc.roundedRect(x, top, 58, 28, 2, 2, "F");
+    doc.setFontSize(8); doc.text(doc.splitTextToSize(label, 53), x + 3, top + 6);
+    doc.setFontSize(13); doc.text(value, x + 3, top + 22);
+  });
+  y += 65;
   autoTable(doc, { startY: y, theme: "striped", styles: { fontSize: 9, cellPadding: 2.4 }, body: [
-    [t.capital, money(model.capex)], [t.upfront, money(model.upfront)], [t.principal, money(model.principal)],
-    [t.term, `${model.months} ${t.months}`], [t.nominal, pct(model.nominalRate)], [t.effective, pct(model.effectiveRate)],
-    [t.monthly, money(model.monthlyPayment)], [t.receipts, money(model.totalReceipts)], [t.interest, money(model.grossInterest)],
+    [t.capital, money(model.capex)], [t.upfront, money(model.upfront)], [t.nominal, pct(model.nominalRate)],
+    [t.monthly, money(model.monthlyPayment)], [t.receipts, money(model.totalReceipts)],
   ] });
   y = doc.lastAutoTable.finalY + 9;
   doc.setFontSize(9);
-  for (const paragraph of [t.basis, t.exclusions, t.risk]) {
+  for (const paragraph of [t.roiHint, t.basis, t.exclusions]) {
     const lines = doc.splitTextToSize(paragraph, 180);
     if (y + lines.length * 4 > 275) { doc.addPage(); y = 20; }
     doc.text(lines, 14, y); y += lines.length * 4 + 5;
@@ -42,6 +51,25 @@ export function createInvestorPdf(project, result) {
   const source = [...doc.splitTextToSize(t.rounding, 180), `${t.source}: ${date(model.sourceUpdatedAt)}`, `${t.generated}: ${date(model.generatedAt)}`, `${model.businessCase} | ${model.currency}`];
   if (y + source.length * 5 > 275) { doc.addPage(); y = 20; }
   doc.setFontSize(9); doc.text(source, 14, y);
+  doc.addPage(); doc.setFontSize(13); doc.text(t.sensitivity, 14, 20);
+  autoTable(doc, { startY: 28, head: [[t.scenario, t.irr, t.profit, t.moic]],
+    body: model.scenarios.map(row => [t[row.key], pct(row.grossIrr), money(row.grossProfit), multiple(row.moic)]),
+    styles: { fontSize: 9, cellPadding: 3 }, headStyles: { fillColor: [22, 61, 96] },
+  });
+  y = doc.lastAutoTable.finalY + 9; doc.setFontSize(9);
+  const paragraph = text => {
+    const lines = doc.splitTextToSize(text, 180);
+    if (y + lines.length * 4 > 275) { doc.addPage(); y = 20; }
+    doc.text(lines, 14, y); y += lines.length * 4 + 6;
+  };
+  paragraph(t.scenarioHint);
+  autoTable(doc, { startY: y, body: [[t.netIrr, t.notCalculated], [t.netProfit, t.notCalculated], [t.dscr, t.notCalculated]], styles: { fontSize: 9, cellPadding: 2.5 } });
+  y = doc.lastAutoTable.finalY + 8;
+  paragraph(t.netHint); paragraph(t.dscrHint);
+  if (y > 190) { doc.addPage(); y = 20; }
+  doc.setFontSize(12); doc.text(t.riskHeading, 14, y); y += 7;
+  autoTable(doc, { startY: y, head: [[t.item, t.status]], body: [t.debtor, t.startDate, t.security, t.assignment, t.currencyRisk].map(label => [label, t.unconfirmed]), styles: { fontSize: 9, cellPadding: 2.5 }, headStyles: { fillColor: [22, 61, 96] } });
+  y = doc.lastAutoTable.finalY + 8; doc.setFontSize(9); paragraph(t.risk);
   for (let page = 1; page <= doc.getNumberOfPages(); page++) {
     doc.setPage(page); doc.setFontSize(8); doc.setTextColor(100);
     doc.text(`VIMALUX | ${model.businessCase} | ${page}/${doc.getNumberOfPages()}`, 14, 288);
