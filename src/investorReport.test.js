@@ -13,7 +13,9 @@ test("PDF renders all supported languages without leaking private project fields
     assert.ok(text.includes("QA-REPORT"));
     assert.ok(!text.includes("DO_NOT_EXPORT"));
     assert.ok(text.includes("MOIC"));
-    assert.ok(text.includes("DSCR"));
+    assert.ok(!text.includes("DSCR"));
+    assert.ok(!text.includes("Not calculated"));
+    assert.ok(!text.includes("Non calcolato"));
   }
 });
 test("investor schedule reconciles with the existing calculation engine and leaves input unchanged", () => {

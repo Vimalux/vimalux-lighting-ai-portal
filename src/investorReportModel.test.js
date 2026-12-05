@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { financingIrr, investorReportModel } from "./investorReportModel.js";
+import { financingIrr, investorPaymentTimeline, investorReportModel } from "./investorReportModel.js";
 import { investorT } from "./investorReportCopy.js";
 const project = { language: "da", project: { name: "QA financing", currency: "EUR", businessCaseId: "QA-INVESTOR" }, customer: { name: "QA financing" }, assumptions: { interestRate: 12, upfrontPayment: 0 }, internalFinancial: { secret: 99 } };
 const result = { dealType: "finance", totalCapex: 1200, financingYears: 1, financingMonthlyPayment: 106.61854641400993, totalDirectCosts: 123, netProjectProfit: 999 };
@@ -28,13 +28,30 @@ test("ROI, MOIC and annual IRR use only investor financing cashflows", () => {
   close(m.grossRoi, 79.42255696811912 / 1200 * 100);
   close(m.moic, 1279.4225569681191 / 1200);
   close(m.grossIrr, m.effectiveRate);
-  assert.equal(m.netIrr, null); assert.equal(m.netProfit, null); assert.equal(m.dscr, null);
+  assert.equal(m.netIrr, undefined); assert.equal(m.netProfit, undefined); assert.equal(m.dscr, undefined);
   const delayed = m.scenarios.find(row => row.key === "delay");
   close(delayed.grossProfit, m.grossInterest); close(delayed.moic, m.moic);
   assert.ok(delayed.grossIrr < m.grossIrr);
   const loss = m.scenarios.find(row => row.key === "loss");
   close(loss.moic, m.moic * .95); close(loss.grossProfit, m.totalReceipts * .95 - m.principal);
   assert.ok(loss.grossIrr < m.grossIrr);
+});
+test("monthly investor receipts and delayed charts reconcile without annual payment assumptions", () => {
+  const m = investorReportModel(project, { ...result, totalAnnualOpex: 120 });
+  assert.equal(m.monthly.length, 12); assert.equal(m.monthlyService, 10);
+  close(m.monthly.reduce((sum, row) => sum + row.receipt, 0), m.totalReceipts);
+  close(m.monthly.reduce((sum, row) => sum + row.principal, 0), m.principal);
+  const base = investorPaymentTimeline(m, 0, m.months + 6);
+  for (const delay of [3, 6]) {
+    const shifted = investorPaymentTimeline(m, delay, m.months + 6);
+    for (let month = 1; month <= delay; month++) assert.equal(shifted.points[month].receipt, 0);
+    for (const row of m.monthly) close(shifted.points[row.month + delay].receipt, row.receipt);
+    close(shifted.points.at(-1).cumulativeNet, m.grossInterest);
+    assert.equal(shifted.recoveryMonth, base.recoveryMonth + delay);
+    assert.equal(shifted.points.filter(row => row.receipt > 0).length, m.months);
+  }
+  assert.throws(() => investorPaymentTimeline(m, -1));
+  assert.throws(() => investorPaymentTimeline(m, 6, 12));
 });
 test("IRR solves dated monthly receipt timing and supports negative returns", () => {
   const rate = financingIrr(1000, [1100], 11);

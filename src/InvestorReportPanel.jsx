@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { generateInvestorPdf } from "./investorReport.js";
 import { investorReportModel } from "./investorReportModel.js";
 import { investorT } from "./investorReportCopy.js";
+import InvestorPaymentCharts from "./InvestorPaymentCharts.jsx";
 
 export default function InvestorReportPanel({ project, result }) {
   const [failed, setFailed] = useState(false);
@@ -14,7 +15,7 @@ export default function InvestorReportPanel({ project, result }) {
   return <section className="card" data-investor-report>
     <h3>{t.title}</h3>
     <p>{result.dealType === "finance" ? t.intro : t.unsupported}</p>
-    {model && <><div className="kpis investor-kpis">{kpis.map(([label, value]) => <div className="kpi" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><p className="hint">{t.roiHint}</p><p>{t.netIrr}: {t.notCalculated} · {t.netProfit}: {t.notCalculated}</p></>}
+    {model && <><div className="kpis investor-kpis">{kpis.map(([label, value]) => <div className="kpi" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><p className="hint">{t.roiHint}</p><p>{t.scope}</p><InvestorPaymentCharts model={model}/></>}
     {result.dealType === "finance" && <button onClick={() => {
       setFailed(false);
       try { generateInvestorPdf(project, result); } catch { setFailed(true); }

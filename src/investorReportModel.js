@@ -28,6 +28,7 @@ export function investorReportModel(project, result, generatedAt = new Date().to
   let balance = principal;
   const annual = [];
   const monthlyReceipts = [];
+  const monthly = [];
   for (let year = 1; year <= years; year++) {
     const opening = balance;
     let interest = 0, repayments = 0, receipts = 0;
@@ -37,6 +38,7 @@ export function investorReportModel(project, result, generatedAt = new Date().to
       interest += charge; repayments += repayment; receipts += charge + repayment;
       monthlyReceipts.push(charge + repayment);
       balance = Math.max(0, balance - repayment);
+      monthly.push({ month: (year - 1) * 12 + month, receipt: charge + repayment, interest: charge, principal: repayment, closing: balance });
     }
     annual.push({ year, opening, receipts, interest, principal: repayments, closing: balance });
   }
@@ -54,8 +56,20 @@ export function investorReportModel(project, result, generatedAt = new Date().to
     sourceUpdatedAt: String(project.updatedAt || ""), generatedAt, capex, upfront, principal,
     years, months: years * 12, nominalRate: rate, effectiveRate: ((1 + monthlyRate) ** 12 - 1) * 100,
     monthlyPayment: payment, totalReceipts, grossIrr, grossRoi: (totalReceipts / principal - 1) * 100, moic: totalReceipts / principal,
-    netIrr: null, netProfit: null, dscr: null,
-    scenarios: [scenario("base", 0, 0), scenario("delay", 0, 3), scenario("loss", .05, 0)],
-    grossInterest: annual.reduce((s, row) => s + row.interest, 0), annual,
+    monthlyService: Number.isFinite(result.totalAnnualOpex) ? result.totalAnnualOpex / 12 : null,
+    scenarios: [scenario("base", 0, 0), scenario("delay", 0, 3), scenario("delay6", 0, 6), scenario("loss", .05, 0)],
+    grossInterest: annual.reduce((s, row) => s + row.interest, 0), annual, monthly,
   };
+}
+
+export function investorPaymentTimeline(model, delayMonths = 0, horizon = model.months + delayMonths) {
+  if (!Number.isInteger(delayMonths) || delayMonths < 0 || !Number.isInteger(horizon) || horizon < model.months + delayMonths) throw new Error("invalid_timeline");
+  let cumulativeNet = -model.principal;
+  const points = [{ month: 0, receipt: 0, cumulativeNet }];
+  for (let month = 1; month <= horizon; month++) {
+    const receipt = model.monthly[month - delayMonths - 1]?.receipt || 0;
+    cumulativeNet += receipt;
+    points.push({ month, receipt, cumulativeNet });
+  }
+  return { delayMonths, points, recoveryMonth: points.find(point => point.cumulativeNet >= -1e-7)?.month ?? null };
 }
