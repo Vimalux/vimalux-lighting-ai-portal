@@ -14,6 +14,7 @@ export default function InvestorReportPanel({ project, result }) {
   const kpis = model ? [[t.principal, money(model.principal)], [t.irr, `${number(model.grossIrr)}%`], [t.profit, money(model.grossInterest)], [t.roi, `${number(model.grossRoi)}%`], [t.moic, `${number(model.moic)}x`], [t.term, `${model.months} ${t.months}`]] : [];
   return <section className="card" data-investor-report>
     <h3>{t.title}</h3>
+    <p>{project.project?.name} · {project.project?.businessCaseId}</p>
     <p>{result.dealType === "finance" ? t.intro : t.unsupported}</p>
     {model && <><div className="kpis investor-kpis">{kpis.map(([label, value]) => <div className="kpi" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><p className="hint">{t.roiHint}</p><p>{t.scope}</p><InvestorPaymentCharts model={model}/></>}
     {result.dealType === "finance" && <button onClick={() => {
