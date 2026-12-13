@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -49,5 +49,17 @@ jobs:
           done
           cat /tmp/vimalux-preview.log
           exit 1
+      - name: Run isolated authenticated-agent browser regression
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vimalux-browser" --no-audit --no-fund --save-exact playwright@1.58.2
+          "$RUNNER_TEMP/vimalux-browser/node_modules/.bin/playwright" install chromium --with-deps
+          npx vite preview --host 127.0.0.1 --port 4173 > /tmp/vimalux-browser-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill $PREVIEW_PID 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/vimalux-browser/node_modules/playwright/index.mjs" node scripts/agent-periods-browser-regression.mjs
       - name: Verify committed source is unchanged
         run: git diff --exit-code HEAD
