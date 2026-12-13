@@ -67,7 +67,7 @@ try {
   const waitSave=async predicate=>{
     for(let i=0;i<100;i++){if(predicate(row.intelligence_data.assumptions))break;await page.waitForTimeout(100);}
     assert.ok(predicate(row.intelligence_data.assumptions),"Expected browser autosave payload not received");
-    await page.locator("span.saved.saved").waitFor({timeout:15000});
+    await page.locator('span[class="saved saved"]').waitFor({timeout:15000});
   };
   const change=async(locator,value)=>{await locator.fill(String(value));await locator.press("Tab");};
   await page.goto(url("assumptions"));
@@ -94,7 +94,7 @@ try {
   console.log("PASS Scenario Optimizer displays cashflow without saving or exposing rates");
   await page.goto(url("report"));
   await page.locator("[data-commercial-release]").waitFor({timeout:30000});
-  assert.notEqual(await page.locator("[data-commercial-release]").getAttribute("data-commercial-release"),"AUTHORIZED");
+  assert.ok(!["approved_by_vimalux","approved_exception"].includes(await page.locator("[data-commercial-release]").getAttribute("data-commercial-release")));
   assert.equal(await page.getByRole("button",{name:"Autorizza offerta definitiva per l'agente"}).count(),0);
   assert.ok(await page.locator(".report-preview").isVisible());
   console.log("PASS Agent customer report and admin-only approval UI");
