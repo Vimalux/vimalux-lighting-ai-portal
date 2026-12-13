@@ -39,6 +39,18 @@ try {
     const path=url.pathname;
     if(path==="/auth/v1/user")return reply(user);
     if(path==="/auth/v1/token")return reply(session);
+    // Existing platform activity tracking is an intentional audit write, not a scenario save.
+    if(path==="/rest/v1/project_activity" && req.method()==="POST"){
+      const body=req.postDataJSON();
+      for(const entry of Array.isArray(body)?body:[body]){
+        assert.equal(entry.user_id,userId);
+        assert.equal(entry.project_id,null);
+        assert.ok(["login","module_opened"].includes(entry.action),"Unexpected activity action");
+        assert.equal(entry.details.module,"intelligence");
+        assert.equal(entry.details.source,"vimalux_unified_app");
+      }
+      return route.fulfill({status:201,headers,body:""});
+    }
     if(path==="/rest/v1/profiles")return reply({id:userId,role:"agent",email:user.email,full_name:"Synthetic Agent"});
     if(path==="/rest/v1/intelligence_default_settings")return reply({values:BASE_ASSUMPTIONS,revision:1});
     if(path.endsWith("/rpc/list_business_cases_v2")||path.endsWith("/rpc/get_business_case_v2"))return reply([row]);
