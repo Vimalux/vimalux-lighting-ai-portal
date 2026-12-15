@@ -1,6 +1,6 @@
 import { formatNumber, formatMoney } from "./i18n.js";
 import autoTable from "jspdf-autotable";
-import { energyBreakdown, energyLabels, energyColors, energyChartBars } from "./customerEnergyBreakdown.js";
+import { energyBreakdown, energyLabels, energyColors, energyChartPresentation, energySegmentTextColor } from "./customerEnergyBreakdown.js";
 import { alignedTable, pdfSafeText } from "./reportPresentation.js";
 
 export function energySummaryText(result, lang) {
@@ -24,21 +24,58 @@ export function appendCustomerEnergyPage(doc, project, result) {
   text(l.subtitle + " | " + l.unit, 14, 28, { maxWidth: 182 });
   if (!m.available) { text(l.unavailable, 14, 40); return; }
 
-  // Two common-scale bars plus nominal context. The prior dimming is shown in
-  // the nominal bar, separately from all new savings. No negative segment is hidden.
-  const { bars, scale } = energyChartBars(m, l);
+  const { bars, scale, legend, kpis, label: segmentLabel, legendTitle } = energyChartPresentation(m, lang);
+  const kpiW = 45.5;
+  kpis.forEach((kpi, i) => {
+    const x = 14 + i * kpiW;
+    doc.setFillColor(248,250,252); doc.rect(x, 34, kpiW - 1.5, 15, "F");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...muted);
+    text(kpi.label, x+2, 38, {maxWidth:kpiW-5});
+    doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.setTextColor(...navy);
+    text(kpi.value == null ? "-" : kpi.percentage ? number(kpi.value,1)+"%" : number(kpi.value)+" "+l.unit, x+2, 46, {maxWidth:kpiW-5});
+  });
+  const startY = 54, pitch = 14;
   bars.forEach((bar, i) => {
-    const y = 40 + i * 15;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...navy);
-    text(bar.label, 14, y + 4, { maxWidth: 48 });
+    const y = startY + i * pitch;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...navy);
+    text(bar.label, 14, y + 3, { maxWidth: 49 });
     let x = 65;
     for (const segment of bar.segments) {
       const w = Math.max(0, segment.value) / scale * 105;
-      if (w > 0) { doc.setFillColor(...energyColors[segment.key]); doc.rect(x, y, w, 9, "F"); x += w; }
+      if (w <= 0) continue;
+      doc.setFillColor(...energyColors[segment.key]); doc.rect(x, y, w, 9, "F");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(6.6);
+      doc.setTextColor(...energySegmentTextColor(segment.key));
+      const name = segmentLabel(segment.key);
+      const pct = m.percent(segment.value);
+      const full = name + (segment.key !== "baseline" && segment.key !== "existing" && pct != null ? " "+number(pct,1)+"%" : "");
+      const caption = doc.getTextWidth(pdfSafeText(full)) <= w-2 ? full : name;
+      if (doc.getTextWidth(pdfSafeText(caption)) <= w-2) text(caption, x+w/2, y+5.7, {align:"center"});
+      x += w;
     }
-    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...navy); doc.setFont("helvetica", "bold"); doc.setFontSize(7.5);
     text(number(bar.value), 196, y + 6, { align: "right" });
   });
+  let tableY = startY + bars.length * pitch;
+  if (legend.length) {
+    doc.setFont("helvetica","bold"); doc.setFontSize(7.5); doc.setTextColor(...navy);
+    text(legendTitle,14,tableY+2);
+    doc.setFont("helvetica","normal"); doc.setFontSize(7);
+    let legendY = tableY+7;
+    for(let i=0;i<legend.length;i+=2){
+      let rowLines=1;
+      for(let j=0;j<2 && i+j<legend.length;j++){
+        const item=legend[i+j], x=14+j*92;
+        doc.setFillColor(...energyColors[item.key]); doc.rect(x,legendY-2.5,3,3,"F");
+        const caption=item.label+": "+number(item.value)+" "+l.unit+(item.percent==null?"":" | "+number(item.percent,1)+"%");
+        const lines=doc.splitTextToSize(pdfSafeText(caption),85);
+        doc.text(lines,x+4.5,legendY);
+        rowLines=Math.max(rowLines,lines.length);
+      }
+      legendY+=rowLines*3+2;
+    }
+    tableY=legendY+1;
+  }
   const price = Number(project.assumptions?.energyPrice);
   const hasPrice = project.assumptions?.energyPrice !== null && project.assumptions?.energyPrice !== undefined && project.assumptions?.energyPrice !== "" && Number.isFinite(price) && price >= 0;
   const currency = project.project?.currency || "EUR";
@@ -51,9 +88,9 @@ export function appendCustomerEnergyPage(doc, project, result) {
     row.saving && hasPrice ? money(row.value * price) : "-",
   ]);
   table(doc, {
-    startY: 42 + bars.length * 15, theme: "grid", margin: { left: 14, right: 14, bottom: 18 },
+    startY: tableY, theme: "grid", margin: { left: 14, right: 14, bottom: 18 },
     head: [[l.component, l.unit, l.share, l.value]], body: rows,
-    headStyles: { fillColor: teal }, styles: { font: "helvetica", fontSize: 8, cellPadding: 1.8 },
+    headStyles: { fillColor: teal }, styles: { font: "helvetica", fontSize: 7.5, cellPadding: 1.35 },
     columnStyles: { 0: { cellWidth: 82, halign: "left" }, 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" } },
     didParseCell(data) {
       alignedTable({ 0: "left", 1: "right", 2: "right", 3: "right" }).didParseCell(data);
@@ -62,7 +99,7 @@ export function appendCustomerEnergyPage(doc, project, result) {
       if (["baseline", "residual", "gridResidual", "total", "gridTotal"].includes(row.key)) data.cell.styles.fontStyle = "bold";
       const colorKey = row.key === "gridResidual" ? "residual" : row.key;
       if (data.column.index === 0 && energyColors[colorKey] && colorKey !== "nominal" && !row.total) {
-        data.cell.styles.cellPadding = { left: 6, right: 1.8, top: 1.8, bottom: 1.8 };
+        data.cell.styles.cellPadding = { left: 6, right: 1.35, top: 1.35, bottom: 1.35 };
       }
     },
     didDrawCell(data) {
