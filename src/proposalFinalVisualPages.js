@@ -1,3 +1,4 @@
+import { appendCustomerEnergyPage } from "./customerEnergyPdf.js";
 import autoTable from "jspdf-autotable";
 import { calculateBusinessCase } from "./calculations.js";
 import { applyWarrantyPricing } from "./warranty.js";
@@ -218,11 +219,12 @@ export function appendFinalProposalVisualPages(doc, project, options = {}) {
   // Fall back to a fresh calculation only when no matching live result exists.
   const search = typeof window !== "undefined" ? window.location?.search || "" : "";
   const live = getActiveBusinessCaseResult(search) || getLiveBusinessCaseResult(search);
-  const calculated = live?.result || calculateBusinessCase(applyWarrantyPricing(project));
+  const calculated = doc.__vimaluxProposalCalculated || live?.result || calculateBusinessCase(applyWarrantyPricing(project));
   const reportCalculated = contractReportResult(customerAnalysisResult(calculated));
 
   // Rendering-only contract horizon: the underlying economic engine remains unchanged.
   // A shorter financing term still creates the service-only phase inside this period.
+  appendCustomerEnergyPage(doc, project, calculated);
   doc.addPage();
   const costPage = doc.getNumberOfPages();
   repairCostEvolutionProposalPage(doc, project, reportCalculated, costPage, options);

@@ -1,3 +1,4 @@
+import { appendCustomerEnergyPage, energySummaryText } from "./customerEnergyPdf.js";
 
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -158,8 +159,12 @@ export function generateCustomerPdf(project, result) {
   doc.text(`${t("energyReduction")}: ${percent(result.energyReductionPercent)}   |   ${pdfT(it ? "Riduzione CO2" : "CO2 reduction")}: ${formatNumber(result.co2ReductionKg / 1000, lang, 1)} t/${pdfT(it ? "anno" : "year")}`, 14, energySummaryY, { maxWidth: 182 });
   doc.setTextColor(15, 23, 42);
 
-  const customerSectionOffset = cashDeal ? 33 : 38;
-  const customerSectionTableOffset = cashDeal ? 38 : 43;
+  const energySummary = energySummaryText(result, lang);
+  const energySummaryLines = energySummary ? doc.splitTextToSize(energySummary, 182) : [];
+  if (energySummaryLines.length) doc.text(energySummaryLines, 14, energySummaryY + 5);
+  const energyOffset = energySummaryLines.length * 3.5;
+  const customerSectionOffset = (cashDeal ? 33 : 38) + energyOffset;
+  const customerSectionTableOffset = (cashDeal ? 38 : 43) + energyOffset;
   section(pdfT(it ? "Cliente e progetto" : "Customer and project"), doc.lastAutoTable.finalY + customerSectionOffset);
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + customerSectionTableOffset,
@@ -289,6 +294,8 @@ export function generateCustomerPdf(project, result) {
     columnStyles: { 0: { halign: "left" }, 1: { halign: "right", cellWidth: 46 } },
     didParseCell: alignTableHeaders("left", "right"),
   });
+
+  appendCustomerEnergyPage(doc, project, result);
 
   doc.addPage();
   drawCustomerValueChart();

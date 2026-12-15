@@ -1,3 +1,6 @@
+import { formatNumber } from "../src/i18n.js";
+import { readFile } from "node:fs/promises";
+import { calculateBusinessCase } from "../src/calculations.js";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { defaultProject, BASE_ASSUMPTIONS } from "../src/model.js";
@@ -19,6 +22,7 @@ project.customer.name="Synthetic municipality"; project.project.name=project.nam
 project.crm={...project.crm,opportunityId:crmId,uniqueProjectId:crmId,businessCaseRecordId:caseId,agentId:userId,agentAccessMode:"owner"};
 project.assumptions={...project.assumptions,dealType:"finance",financingModel:"finance",financingPeriod:10,financingYears:10,serviceAgreementPeriod:10,contractYears:10,analysisPeriod:10,powerAidServicePeriod:10,energyPrice:.35};
 project.solution.powerAidEnabled=true; project.groups[0].existingWattage=150;
+Object.assign(project.groups[0], {existingDimmingProfile:"fixed", existingDimmingMethod:"profile", existingFullPowerHours:6.5, existingReducedHours:5, existingReducedLoadPercent:70});
 let row={id:caseId,business_case_code:"BC-REGRESSION",crm_opportunity_id:crmId,project_lineage_id:"synthetic",crm_fields:{customer:project.customer.name,project:project.name,stage:"lead",probability:25,assigned_to_user_id:userId,agent_access_mode:"owner"},intelligence_data:project,source_payload:{},result_summary:buildBusinessCaseSnapshot(project),sync_source:"intelligence",sync_version:1,last_synced_at:project.updatedAt};
 let saveCount=0;
 let approval=false;
@@ -56,6 +60,16 @@ try {
     if(path.endsWith("/rpc/list_business_cases_v2")||path.endsWith("/rpc/get_business_case_v2"))return reply([row]);
     if(path.endsWith("/rpc/list_archived_business_cases_v2"))return reply([]);
     if(path.endsWith("/rpc/get_intelligence_catalogue"))return reply(project.catalogue);
+    if(path.endsWith("/rpc/list_business_cases"))return reply([row]);
+    if(path.endsWith("/rpc/get_proposal_history"))return reply([]);
+    if(path.endsWith("/rpc/publish_intelligence_preliminary_proposal")){
+      const body=req.postDataJSON();
+      assert.equal(body.case_id,caseId);
+      assert.equal(body.quotation_id,"PRE-BC-REGRESSION");
+      assert.equal(body.proposal_status,"draft");
+      assert.match(body.pdf_reference,/^VIMALUX_PRE_BC-REGRESSION_v1\.pdf$/);
+      return reply({success:true});
+    }
     if(path.endsWith("/rpc/save_business_case_intelligence")){
       const body=req.postDataJSON();
       assert.equal(body.case_id,caseId);
@@ -110,6 +124,33 @@ try {
   assert.equal(await page.getByRole("button",{name:"Autorizza offerta definitiva per l'agente"}).count(),0);
   assert.ok(await page.locator(".report-preview").isVisible());
   console.log("PASS Agent customer report and admin-only approval UI");
+  const energy=page.locator(".customer-energy-breakdown");
+  await energy.waitFor({timeout:30000});
+  const calculated=calculateBusinessCase(row.intelligence_data,{publish:false});
+  assert.ok(calculated.existingDimmingSavingKwh>0);
+  const energyText=await energy.innerText();
+  const labels=["Consumo nominale esistente","Dimmerazione esistente (già acquisita)","Consumo attuale di riferimento","Risparmio LED incrementale","Risparmio CLO","Risparmio Adaptive Dimming"];
+  for(const label of labels)assert.ok(energyText.includes(label),label+" absent from customer report");
+  const actualRows=await energy.locator("tbody tr").allTextContents();
+  assert.ok(actualRows.findIndex(x=>x.includes(labels[1]))<actualRows.findIndex(x=>x.includes(labels[4])));
+  assert.ok(actualRows.findIndex(x=>x.includes(labels[1]))<actualRows.findIndex(x=>x.includes(labels[5])));
+  const formatKwh=v=>formatNumber(v,"it");
+  for(const value of [calculated.baselineKwh,calculated.finalKwh,calculated.baselineKwh-calculated.finalKwh])
+    assert.ok(energyText.includes(formatKwh(value)),"Customer report missing calculated kWh "+value);
+  const verifyPdf=async(button, filenamePattern)=>{
+    const [download]=await Promise.all([page.waitForEvent("download",{timeout:30000}),button.click()]);
+    assert.match(download.suggestedFilename(),filenamePattern);
+    const bytes=await readFile(await download.path());
+    const pdf=bytes.toString("latin1");
+    assert.ok(pdf.startsWith("%PDF-"));
+    assert.ok(pdf.includes("Analisi dei consumi energetici"),"Missing customer energy PDF page");
+    assert.ok(pdf.includes("Consumo attuale di riferimento"),"Missing actual baseline in PDF");
+    assert.ok(pdf.includes("Risparmio Adaptive Dimming"),"Missing Adaptive Dimming breakdown in PDF");
+  };
+  await verifyPdf(page.getByRole("button",{name:"Scarica studio preliminare (PDF)",exact:true}),/^VIMALUX_BC-REGRESSION\.pdf$/);
+  await verifyPdf(page.locator("#generatePreliminaryProposalBtn"),/^VIMALUX_PRE_BC-REGRESSION_v1\.pdf$/);
+  await page.getByText("Bozza preliminare v1 salvata nel CRM.",{exact:false}).waitFor({timeout:10000});
+  console.log("PASS Customer energy preview and both PDF download paths; existing dimming precedes CLO/Adaptive Dimming; CRM publication intercepted locally");
   await page.goto(url("assumptions"));await finance.waitFor({timeout:30000});
   await change(finance,10);await change(cms,10);
   await waitSave(a=>a.financingPeriod===10&&a.financingYears===10&&a.serviceAgreementPeriod===10&&a.contractYears===10&&a.analysisPeriod===10);
