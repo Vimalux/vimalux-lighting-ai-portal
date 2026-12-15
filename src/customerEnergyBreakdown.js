@@ -13,7 +13,7 @@ const copy = {
     nominal: "Consumo nominale esistente", existing: "Dimmerazione esistente (già acquisita)", baseline: "Consumo attuale di riferimento",
     led: "Risparmio LED incrementale", ledStage: "Consumo dopo upgrade LED", clo: "Risparmio CLO", cloStage: "Consumo dopo CLO",
     adaptive: "Risparmio Adaptive Dimming", hybrid: "Hybrid Solar - offset dalla rete", residual: "Consumo finale", gridResidual: "Prelievo finale dalla rete",
-    total: "Risparmio annuo totale", gridTotal: "Riduzione annua del prelievo", composition: "Composizione del risparmio", unit: "kWh/anno",
+    total: "Risparmio annuo totale", gridTotal: "Riduzione annua del prelievo", composition: "Composizione del consumo di riferimento", unit: "kWh/anno",
     share: "% baseline", component: "Componente", value: "Valore energia/anno", currentShort: "Attuale", finalShort: "Dopo intervento", savedShort: "Risparmio",
     note: "La dimmerazione esistente è sottratta prima di LED, CLO e Adaptive Dimming e non è attribuita a VIMALUX. Baseline stimata dai dati configurati; da confermare in sito.",
     rounding: "Valori arrotondati solo per la presentazione; possibili differenze di arrotondamento.",
@@ -28,7 +28,7 @@ const copy = {
     nominal: "Existing nominal consumption", existing: "Existing dimming (already achieved)", baseline: "Current reference consumption",
     led: "Incremental LED saving", ledStage: "Consumption after LED upgrade", clo: "CLO saving", cloStage: "Consumption after CLO",
     adaptive: "Adaptive Dimming saving", hybrid: "Hybrid Solar - grid offset", residual: "Final consumption", gridResidual: "Final grid consumption",
-    total: "Total annual energy saving", gridTotal: "Total annual grid reduction", composition: "Energy savings composition", unit: "kWh/year",
+    total: "Total annual energy saving", gridTotal: "Total annual grid reduction", composition: "Reference consumption breakdown", unit: "kWh/year",
     share: "% of baseline", component: "Component", value: "Annual energy value", currentShort: "Current", finalShort: "After upgrade", savedShort: "Saving",
     note: "Existing dimming is deducted before LED, CLO and Adaptive Dimming and is not attributed to VIMALUX. Baseline estimated from configured data; confirm on site.",
     rounding: "Values are rounded for display only; rounding differences are possible.",
@@ -43,7 +43,7 @@ const copy = {
     nominal: "Consumo nominal existente", existing: "Regulación existente (ya obtenida)", baseline: "Consumo actual de referencia",
     led: "Ahorro LED incremental", ledStage: "Consumo tras mejora LED", clo: "Ahorro CLO", cloStage: "Consumo tras CLO",
     adaptive: "Ahorro Adaptive Dimming", hybrid: "Hybrid Solar - reducción de red", residual: "Consumo final", gridResidual: "Consumo final de la red",
-    total: "Ahorro energético anual total", gridTotal: "Reducción anual de la red", composition: "Composición del ahorro", unit: "kWh/año",
+    total: "Ahorro energético anual total", gridTotal: "Reducción anual de la red", composition: "Desglose del consumo de referencia", unit: "kWh/año",
     share: "% de referencia", component: "Componente", value: "Valor energético anual", currentShort: "Actual", finalShort: "Tras la mejora", savedShort: "Ahorro",
     note: "La regulación existente se descuenta antes de LED, CLO y Adaptive Dimming y no se atribuye a VIMALUX. Referencia estimada con los datos configurados; confirmar in situ.",
     rounding: "Valores redondeados solo para presentación; puede haber diferencias de redondeo.",
@@ -58,7 +58,7 @@ const copy = {
     nominal: "Eksisterende nominelt forbrug", existing: "Eksisterende dæmpning (allerede opnået)", baseline: "Nuværende referenceforbrug",
     led: "Inkrementel LED-besparelse", ledStage: "Forbrug efter LED-opgradering", clo: "CLO-besparelse", cloStage: "Forbrug efter CLO",
     adaptive: "Adaptive Dimming-besparelse", hybrid: "Hybrid Solar - reduktion af netforbrug", residual: "Fremtidigt forbrug", gridResidual: "Fremtidigt netforbrug",
-    total: "Samlet årlig energibesparelse", gridTotal: "Samlet årlig netreduktion", composition: "Besparelsens sammensætning", unit: "kWh/år",
+    total: "Samlet årlig energibesparelse", gridTotal: "Samlet årlig netreduktion", composition: "Referenceforbrugets sammensætning", unit: "kWh/år",
     share: "% af reference", component: "Komponent", value: "Årlig energiværdi", currentShort: "Nuværende", finalShort: "Efter opgradering", savedShort: "Besparelse",
     note: "Eksisterende dæmpning fratrækkes før LED, CLO og Adaptive Dimming og tilskrives ikke VIMALUX. Reference beregnet ud fra de indtastede data; verificeres på stedet.",
     rounding: "Værdier afrundes kun ved visning; afrundingsdifferencer kan forekomme.",
@@ -86,7 +86,7 @@ export function energyBreakdown(result = {}) {
   const stack = [{ key: "residual", value: final }, ...components].filter(({ value }) => value > 0);
   const negative = components.some(({ value }) => value < 0);
   const rows = [
-    { key: "nominal", value: nominal }, { key: "existing", value: -existing },
+    { key: "nominal", value: nominal }, { key: "existing", value: existing === 0 ? 0 : -existing },
     { key: "baseline", value: baseline }, { key: "ledStage", value: ledStage },
     { key: "led", value: led, saving: true },
     ...(result.cmsEnabled || clo !== 0 ? [{ key: "clo", value: clo, saving: true }, { key: "cloStage", value: cloStage }] : []),
@@ -98,6 +98,16 @@ export function energyBreakdown(result = {}) {
   ];
   return { available, reconciled, negative, nominal, existing, baseline, final, total, hybrid, components, stack, rows,
     percent: (value) => baseline > 0 ? value / baseline * 100 : null };
+}
+export function energyChartBars(m, l) {
+  const finalLabel = m.hybrid > 0 ? l.gridResidual : l.residual;
+  const bars = [
+    { label: l.nominal, value: m.nominal, segments: m.reconciled ? [{ key: "baseline", value: m.baseline }, { key: "existing", value: m.existing }] : [{ key: "nominal", value: m.nominal }] },
+    { label: l.baseline, value: m.baseline, segments: [{ key: "baseline", value: m.baseline }] },
+    ...(m.reconciled && !m.negative ? [{ label: l.composition, value: m.baseline, segments: m.stack }] : []),
+    { label: finalLabel, value: m.final, segments: [{ key: "residual", value: m.final }] },
+  ];
+  return { bars, scale: Math.max(1, m.nominal, m.baseline, m.final, ...bars.map(bar => bar.segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0))) };
 }
 export function annualServiceFeeBreakdown(result = {}) {
   const fixed = n(result.fixedAnnualOpex), adaptive = n(result.powerAidCustomerFee), total = n(result.totalAnnualOpex);
