@@ -1,3 +1,4 @@
+import { customerCashMetrics, customerCashLabels, customerCashBasis } from "./customerCashPresentation.js";
 import { appendCustomerEnergyPage, energySummaryText } from "./customerEnergyPdf.js";
 
 import jsPDF from "jspdf";
@@ -22,6 +23,8 @@ export function generateCustomerPdf(project, result) {
   const money2 = (value) => formatMoney(value, lang, project.project.currency, 2);
   const percent = (value) => formatPercent(value, lang);
   const commercial = reportCommercialContext(project, result);
+  const cashMetrics = customerCashMetrics(result);
+  const cashLabels = customerCashLabels(lang);
   const { projectType, financed } = commercial;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const alignTableHeaders = (...alignments) => (data) => {
@@ -116,25 +119,23 @@ export function generateCustomerPdf(project, result) {
   doc.setTextColor(15, 23, 42);
 
   section(pdfT(it ? "Sintesi Esecutiva" : "Executive Summary"), 52);
-  const paybackLabel = pdfT(it ? "Payback operativo (escl. finanziamento)" : "Operational payback (excl. financing)");
-  const roiLabel = pdfT(it ? "ROI operativo (escl. finanziamento)" : "Operational ROI (excl. financing)");
+  const paybackLabel = cashMetrics.cash ? cashLabels.payback : `${pdfT(it ? "Payback operativo (escl. finanziamento)" : "Operational payback (excl. financing)")} (${cashLabels.net})`;
+  const roiLabel = cashMetrics.cash ? cashLabels.roi : `${pdfT(it ? "ROI operativo (escl. finanziamento)" : "Operational ROI (excl. financing)")} (${cashLabels.net})`;
   const cashDeal = result.dealType === "cash";
-  const cashBreakEvenYear = result.cashBreakEvenYear ?? result.cashFlowRows?.find((row) => Number(row.cumulative) >= 0)?.year ?? null;
+  const cashBreakEvenYear = cashMetrics.breakEvenYear;
   const cashBreakEvenValue = cashBreakEvenYear == null ? t("notAvailable") : `${pdfT(it ? "Anno" : "Year")} ${cashBreakEvenYear}`;
-  const firstYearCashPositive = Number(result.cashFlowRows?.[0]?.cumulative || 0) >= 0;
-  const customerInitialInvestment = cashDeal ? result.totalCapex : Number(project.assumptions.upfrontPayment || 0);
+  const firstYearCashPositive = cashMetrics.positiveFirstYear;
+  const customerInitialInvestment = cashMetrics.initialInvestment;
   const paymentLabel = result.dealType === "noleggio_operativo"
     ? (pdfT(it ? "Canone mensile cliente" : "Customer monthly canone"))
     : (pdfT(it ? "Pagamento mensile totale cliente" : "Total monthly customer payment"));
-  const opexLabel = result.dealType === "noleggio_operativo"
-    ? (pdfT(it ? "OPEX mensile (incluso nel canone)" : "Monthly OPEX (included in payment)"))
-    : (pdfT(it ? "OPEX mensile" : "Monthly OPEX"));
+  const opexLabel = cashMetrics.allInclusive ? `${pdfT(it ? "OPEX mensile (incluso nel canone)" : "Monthly OPEX (included in payment)")} (${cashLabels.net})` : cashLabels.monthlyService;
   const executiveHead = cashDeal
     ? [t("preliminary"), pdfT(it ? "Investimento iniziale" : "Initial investment"), opexLabel, `${t("annualNet")}*`, roiLabel, paybackLabel, pdfT(it ? "Break-even cash cumulato" : "Cumulative cash break-even")]
     : [t("preliminary"), pdfT(it ? "CAPEX iniziale cliente" : "Customer upfront CAPEX"), paymentLabel, opexLabel, `${t("annualNet")}*`, pdfT(it ? "Cash flow positivo dal primo anno" : "Positive cash flow from year one"), t("npv")];
   const executiveBody = cashDeal
-    ? [(result.customerCashDecisionStatus ?? result.customerDecisionStatus).replace("_", "-"), money(customerInitialInvestment), money2(result.totalAnnualOpex / 12), money(result.customerCashAnnualNetBenefit ?? result.customerAnnualNetBenefit), percent(result.roiPercent), result.payback == null ? t("notAvailable") : `${formatNumber(result.payback, lang, 1)} ${t("years")}`, cashBreakEvenValue]
-    : [(result.customerCashDecisionStatus ?? result.customerDecisionStatus).replace("_", "-"), money(customerInitialInvestment), money2(result.customerGrossMonthlyPayment ?? result.monthlyPayment), money2(result.totalAnnualOpex / 12), money(result.customerCashAnnualNetBenefit ?? result.customerAnnualNetBenefit), firstYearCashPositive ? (pdfT(it ? "Sì" : "Yes")) : (pdfT(it ? "No" : "No")), money(result.npv)];
+    ? [(result.customerCashDecisionStatus ?? result.customerDecisionStatus).replace("_", "-"), money(customerInitialInvestment), money2(cashMetrics.annualService / 12), money(cashMetrics.annualNet), percent(cashMetrics.roiPercent), cashMetrics.payback == null ? t("notAvailable") : `${formatNumber(cashMetrics.payback, lang, 1)} ${t("years")}`, cashBreakEvenValue]
+    : [(result.customerCashDecisionStatus ?? result.customerDecisionStatus).replace("_", "-"), money(customerInitialInvestment), money2(cashMetrics.annualPayment / 12), money2(cashMetrics.annualService / 12), money(cashMetrics.annualNet), firstYearCashPositive ? (pdfT(it ? "Sì" : "Yes")) : (pdfT(it ? "No" : "No")), money(cashMetrics.npv)];
   autoTable(doc, {
     startY: 57,
     theme: "grid",
@@ -162,7 +163,9 @@ export function generateCustomerPdf(project, result) {
   const energySummary = energySummaryText(result, lang);
   const energySummaryLines = energySummary ? doc.splitTextToSize(energySummary, 182) : [];
   if (energySummaryLines.length) doc.text(energySummaryLines, 14, energySummaryY + 5);
-  const energyOffset = energySummaryLines.length * 3.5;
+  const basisLines = doc.splitTextToSize(customerCashBasis(project, result), 182);
+  doc.text(basisLines, 14, energySummaryY + 5 + energySummaryLines.length * 3.5);
+  const energyOffset = (energySummaryLines.length + basisLines.length) * 3.5;
   const customerSectionOffset = (cashDeal ? 33 : 38) + energyOffset;
   const customerSectionTableOffset = (cashDeal ? 38 : 43) + energyOffset;
   section(pdfT(it ? "Cliente e progetto" : "Customer and project"), doc.lastAutoTable.finalY + customerSectionOffset);
@@ -248,7 +251,7 @@ export function generateCustomerPdf(project, result) {
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + 14,
     theme: "striped",
-    body: rows([[pdfT(it ? "Consumo nominale di sistema" : "Nominal system consumption"), `${formatNumber(result.nominalSystemKwh, lang)} kWh`], [pdfT(it ? "Riduzione dimmer esistente" : "Existing fixed dimming reduction"), `${formatNumber(result.existingDimmingSavingKwh, lang)} kWh`], [pdfT(it ? "Baseline intera installazione" : "Whole-installation baseline"), `${formatNumber(result.baselineKwh, lang)} kWh`], [pdfT(it ? "Baseline apparecchi selezionati" : "Selected-luminaire baseline"), `${formatNumber(result.upgradedBaselineKwh, lang)} kWh`], [pdfT(it ? "Consumo apparecchi non sostituiti" : "Non-upgraded consumption"), `${formatNumber(result.notUpgradedBaselineKwh, lang)} kWh`], [pdfT(it ? "Consumo LED / installazione post-upgrade" : "LED / post-upgrade installation consumption"), `${formatNumber(result.ledKwh, lang)} kWh`], [t("ledSaving"), `${formatNumber(result.ledSavingKwh, lang)} kWh`], [t("cloSaving"), `${formatNumber(result.cloSavingKwh, lang)} kWh`], [pdfT(it ? "Consumo dopo CLO" : "Consumption after CLO"), `${formatNumber(result.afterCloKwh, lang)} kWh`], [t("powerSaving"), `${formatNumber(result.powerAidSavingKwh, lang)} kWh`], [pdfT(it ? "Consumo finale apparecchi aggiornati" : "Upgraded-luminaire final consumption"), `${formatNumber(result.upgradedFinalKwh, lang)} kWh`], [pdfT(it ? "Consumo finale intera installazione" : "Whole-installation final consumption"), `${formatNumber(result.finalKwh, lang)} kWh`], [pdfT(it ? "Riduzione apparecchi aggiornati" : "Upgraded-luminaire reduction"), percent(result.upgradedEnergyReductionPercent)], [pdfT(it ? "Riduzione intera installazione" : "Whole-installation reduction"), percent(result.energyReductionPercent)], [pdfT(it ? "Riduzione CO2" : "CO2 reduction"), `${formatNumber(result.co2ReductionKg / 1000, lang, 1)} ${pdfT(it ? "t/anno" : "t/year")}`], [t("maintenanceSaving"), money(result.maintenanceSaving)], [t("annualOpex"), money2(result.totalAnnualOpex)], [t("npv"), money(result.npv)], [`${t("lifecycle")} - ${result.analysisPeriod} ${t("years")}`, money(result.lifecycleResult)]]),
+    body: rows([[pdfT(it ? "Consumo nominale di sistema" : "Nominal system consumption"), `${formatNumber(result.nominalSystemKwh, lang)} kWh`], [pdfT(it ? "Riduzione dimmer esistente" : "Existing fixed dimming reduction"), `${formatNumber(result.existingDimmingSavingKwh, lang)} kWh`], [pdfT(it ? "Baseline intera installazione" : "Whole-installation baseline"), `${formatNumber(result.baselineKwh, lang)} kWh`], [pdfT(it ? "Baseline apparecchi selezionati" : "Selected-luminaire baseline"), `${formatNumber(result.upgradedBaselineKwh, lang)} kWh`], [pdfT(it ? "Consumo apparecchi non sostituiti" : "Non-upgraded consumption"), `${formatNumber(result.notUpgradedBaselineKwh, lang)} kWh`], [pdfT(it ? "Consumo LED / installazione post-upgrade" : "LED / post-upgrade installation consumption"), `${formatNumber(result.ledKwh, lang)} kWh`], [t("ledSaving"), `${formatNumber(result.ledSavingKwh, lang)} kWh`], [t("cloSaving"), `${formatNumber(result.cloSavingKwh, lang)} kWh`], [pdfT(it ? "Consumo dopo CLO" : "Consumption after CLO"), `${formatNumber(result.afterCloKwh, lang)} kWh`], [t("powerSaving"), `${formatNumber(result.powerAidSavingKwh, lang)} kWh`], [pdfT(it ? "Consumo finale apparecchi aggiornati" : "Upgraded-luminaire final consumption"), `${formatNumber(result.upgradedFinalKwh, lang)} kWh`], [pdfT(it ? "Consumo finale intera installazione" : "Whole-installation final consumption"), `${formatNumber(result.finalKwh, lang)} kWh`], [pdfT(it ? "Riduzione apparecchi aggiornati" : "Upgraded-luminaire reduction"), percent(result.upgradedEnergyReductionPercent)], [pdfT(it ? "Riduzione intera installazione" : "Whole-installation reduction"), percent(result.energyReductionPercent)], [pdfT(it ? "Riduzione CO2" : "CO2 reduction"), `${formatNumber(result.co2ReductionKg / 1000, lang, 1)} ${pdfT(it ? "t/anno" : "t/year")}`], [t("maintenanceSaving"), money(result.maintenanceSaving)], [cashMetrics.allInclusive ? cashLabels.includedService : cashLabels.annualService, money2(cashMetrics.annualService)], [t("npv"), money(cashMetrics.npv)], [`${t("lifecycle")} - ${result.analysisPeriod} ${t("years")}`, money(cashMetrics.lifecycle)]]),
     styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.7 },
     columnStyles: { 0: { halign: "left" }, 1: { halign: "right" } },
   });
@@ -268,7 +271,7 @@ export function generateCustomerPdf(project, result) {
   const additionalCapexRows = additionalCostRows("capex", money);
   const additionalAnnualOpexRows = additionalCostRows("opex_annual", money2);
 
-  section(pdfT(it ? "Dettaglio CAPEX e OPEX" : "CAPEX and OPEX breakdown"), doc.lastAutoTable.finalY + 9);
+  section(`${pdfT(it ? "Dettaglio CAPEX e OPEX" : "CAPEX and OPEX breakdown")} (${cashLabels.net})`, doc.lastAutoTable.finalY + 9);
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + 14,
     margin: { bottom: 18 },
@@ -288,6 +291,8 @@ export function generateCustomerPdf(project, result) {
       [pdfT("Adaptive Dimming fee"), money2(result.powerAidFee)],
       ...additionalAnnualOpexRows,
       [t("annualOpex"), money2(result.totalAnnualOpex)],
+      ...(cashDeal ? [[cashLabels.capexVat, money(result.vatSummary?.unrecoverableCapexVat)], [cashLabels.effectiveCapex, money(cashMetrics.initialInvestment)]] : []),
+      ...(!cashMetrics.allInclusive ? [[cashLabels.annualService, money2(cashMetrics.annualService)]] : []),
     ]),
     headStyles: { fillColor: [15, 118, 110] },
     styles: { font: "helvetica", fontSize: 6.6, cellPadding: 0.55 },
@@ -302,13 +307,16 @@ export function generateCustomerPdf(project, result) {
 
   doc.addPage();
   section(pdfT(it ? "Flusso di cassa cliente" : "Customer cash flow"), 18);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7.5);
+  const cashBasisLines = doc.splitTextToSize(customerCashBasis(project, result), 182);
+  doc.text(cashBasisLines, 14, 24);
   autoTable(doc, {
-    startY: 23,
+    startY: 27 + cashBasisLines.length * 3.5,
     margin: { bottom: 18 },
     showHead: "everyPage",
     rowPageBreak: "avoid",
     head: [[pdfT(it ? "Anno" : "Year"), pdfT(it ? "Beneficio lordo" : "Gross benefit"), "OPEX", pdfT(it ? "Pagamento" : "Payment"), pdfT(it ? "Flusso netto" : "Net cash flow"), pdfT(it ? "Cumulato" : "Cumulative")]],
-    body: (result.customerCashFlowRows || result.cashFlowRows).map((row) => [row.year, money(row.customerGrossBenefit ?? row.grossBenefit), commercial.opexIncludedInPayment ? commercial.includedLabel : money2(row.customerGrossServiceOpex ?? row.opex), money2(row.customerGrossPayment ?? row.payment), money(row.customerNetCashFlow ?? row.netCashFlow), money(row.customerCumulative ?? row.cumulative)]),
+    body: [[0, money(0), money2(0), money(cashMetrics.initialInvestment), money(-cashMetrics.initialInvestment), money(-cashMetrics.initialInvestment)], ...(result.customerCashFlowRows || result.cashFlowRows).map((row) => [row.year, money(row.customerGrossBenefit ?? row.grossBenefit), commercial.opexIncludedInPayment ? commercial.includedLabel : money2(row.customerGrossServiceOpex ?? row.opex), money2(row.customerGrossPayment ?? row.payment), money(row.customerNetCashFlow ?? row.netCashFlow), money(row.customerCumulative ?? row.cumulative)])],
     headStyles: { fillColor: [15, 118, 110] },
     styles: { font: "helvetica", fontSize: 7.3, cellPadding: 1.5, valign: "middle" },
     columnStyles: { 0: { halign: "center" }, 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } },
