@@ -2,7 +2,8 @@ import { customerCashMetrics, customerCashLabels, customerCashBasis } from "./cu
 import { appendCustomerEnergyPage, energySummaryText } from "./customerEnergyPdf.js";
 
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTableModule from "jspdf-autotable";
+const autoTable = typeof autoTableModule === "function" ? autoTableModule : autoTableModule.default;
 import { formatMoney, formatNumber, formatPercent, useT } from "./i18n.js";
 import { aggregateReplacementRows } from "./reportSummary.js";
 import { reportCommercialContext } from "./reportCommercial.js";
@@ -26,7 +27,8 @@ export function generateCustomerPdf(project, result, options = {}) {
   const cashMetrics = customerCashMetrics(result);
   const cashLabels = customerCashLabels(lang);
   const { projectType, financed } = commercial;
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const Pdf = typeof jsPDF === "function" ? jsPDF : jsPDF.jsPDF;
+  const doc = new Pdf({ unit: "mm", format: "a4" });
   const alignTableHeaders = (...alignments) => (data) => {
     if (data.section === "head") data.cell.styles.halign = alignments[data.column.index] || "left";
   };
