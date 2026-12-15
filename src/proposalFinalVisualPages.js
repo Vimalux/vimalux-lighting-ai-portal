@@ -137,6 +137,7 @@ function appendCashFlowPage(doc, project, calculated, options = {}) {
   const isCashDeal = normalizedDealType === "cash";
   const cashMetrics = customerCashMetrics(calculated);
   const cashLabels = customerCashLabels(lang);
+  const effectiveBasis = cashMetrics.recoverablePercent === 100 ? cashLabels.net : cashLabels.effective;
   const isLaaS = normalizedDealType === "noleggio_operativo";
   const isFinance = normalizedDealType === "finance";
 
@@ -163,15 +164,17 @@ function appendCashFlowPage(doc, project, calculated, options = {}) {
     summaryCard(doc, 77.5, 38, 55, it ? "Beneficio netto anno 1" : "Year-1 net benefit", reportMoney(calculated.customerAnnualNetBenefit, lang), colors);
     summaryCard(doc, 141, 38, 55, cashLabels.breakEven, breakEven, colors);
     doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...muted);
-    doc.text(pdfSafeText(customerCashBasis(project, calculated)), 14, 62, { maxWidth: 182 });
+    doc.text(pdfSafeText(customerCashBasis(project, calculated)), 14, 70, { maxWidth: 182 });
     tableStartY = 82;
   } else {
     doc.text(customerText(it
       ? "Il grafico mostra il cash flow cumulativo del Comune. I pagamenti includono l'IVA non recuperabile secondo le impostazioni cliente; i risparmi restano sulla base economica configurata nel Business Case."
       : "The chart shows cumulative municipality cash flow. Payments include non-recoverable VAT according to the customer settings; savings remain on the economic basis configured in the Business Case."),
     14, 28, { maxWidth: 182 });
-    lineChart(doc, 14, 36, 182, 83, cashRows, colors);
-    tableStartY = 136;
+    doc.setFontSize(7);
+    doc.text(pdfSafeText(customerCashBasis(project, calculated)), 14, 37, { maxWidth: 182 });
+    lineChart(doc, 14, 43, 182, 70, cashRows, colors);
+    tableStartY = 127;
   }
 
   doc.setTextColor(...teal);
@@ -186,7 +189,7 @@ function appendCashFlowPage(doc, project, calculated, options = {}) {
       it ? "Anno" : "Year",
       it ? "Beneficio lordo" : "Gross benefit",
       isLaaS ? (it ? "OPEX servizi (incluso)" : "Service OPEX (included)") : (it ? "Servizi/OPEX" : "Service/OPEX"),
-      isLaaS ? (it ? "Canone lordo IVA" : "Gross LaaS / lease payment") : isFinance ? (it ? "Rata CAPEX lorda IVA" : "Gross CAPEX / finance payment") : (it ? "Investimento" : "Investment"),
+      `${isLaaS ? (it ? "Canone" : "Lease payment") : isFinance ? (it ? "Rata CAPEX" : "CAPEX / finance payment") : (it ? "Investimento" : "Investment")} (${effectiveBasis})`,
       it ? "Cash flow netto" : "Net cash flow",
       it ? "Cumulativo" : "Cumulative",
     ]],
@@ -214,7 +217,8 @@ function appendCashFlowPage(doc, project, calculated, options = {}) {
       5: { halign: "right" },
     },
     didParseCell: alignedTable({ 0: "center", 1: "right", 2: "right", 3: "right", 4: "right", 5: "right" }).didParseCell,
-    margin: { left: 14, right: 14, bottom: 18 },
+    rowPageBreak: "avoid",
+    margin: { left: 14, right: 14, top: 18, bottom: 22 },
   });
 }
 
