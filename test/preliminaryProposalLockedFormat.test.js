@@ -21,8 +21,9 @@ test("preliminary proposal keeps typography PDF-safe", () => {
   assert.match(helperSource, /export const PDF_FONT = "helvetica"/);
 });
 
-test("Smart CMS fee is presented as a parenthesized deduction", () => {
-  assert.match(source, /`\(\$\{money\(annualFee, lang\)\}\)`/);
+test("Actual customer payment is presented as a parenthesized deduction, not the net fee", () => {
+  assert.match(source, /`\(\$\{money\(grossAnnualCustomerPayment, lang\)\}\)`/);
+  assert.match(source, /\[annualPaymentLabel, money\(annualFee, lang\)\]/);
   assert.doesNotMatch(source, /`− \$\{money\(annualFee, lang\)\}`/);
 });
 
@@ -43,8 +44,10 @@ test("customer proposal exposes deliberate project CAPEX additions through share
 });
 
 test("customer proposal labels net and gross payment plus gross customer TCV", () => {
-  assert.match(source, /Pagamento annuale totale cliente - lordo IVA/);
+  assert.match(source, /const grossAnnualCustomerPayment = cashMetrics\.annualPayment/);
+  assert.match(source, /cashLabels\.annualPayment/);
+  assert.match(source, /customerCashBasis\(project, calculated\)/);
   assert.match(source, /TCV netto IVA/);
-  assert.match(source, /TCV cash-out cliente/);
+  assert.match(source, /cashLabels\.contractCash/);
   assert.match(source, /__vimaluxProposalProject = project/);
 });
