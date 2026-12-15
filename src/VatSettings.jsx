@@ -1,3 +1,4 @@
+import { customerCashMetrics, customerCashBasis } from "./customerCashPresentation.js";
 import React from "react";
 import { calculateVatSummary } from "./vat.js";
 import { formatMoney, formatNumber } from "./i18n.js";
@@ -53,6 +54,7 @@ export function VatSummaryCard({ p, r }) {
   const summary = calculateVatSummary(p, r);
   const money = (value) => formatMoney(value, p.language, p.project.currency);
   const dealType = String(r.dealType || p.assumptions?.dealType || "cash").toLowerCase();
+  const cash = customerCashMetrics(r);
   const customerCashNpv = Number(r.customerCashNpv ?? summary.municipalityNpv) || 0;
   const financingMonthly = Math.max(0, Number(r.financingMonthlyPayment) || 0);
   const serviceMonthly = Math.max(0, Number(r.totalAnnualOpex ?? r.annualOpex) || 0) / 12;
@@ -62,7 +64,7 @@ export function VatSummaryCard({ p, r }) {
 
   if (dealType === "noleggio_operativo") {
     return <section className="card">
-      <h2>{t("vatImpact")}</h2>
+      <h2>{t("vatImpact")}</h2><p className="hint">{customerCashBasis(p,r)}</p>
       <div className="kpis">
         <div className="kpi"><span>{t("monthlyNet")}</span><strong>{money(totalMonthlyNet)}</strong></div>
         <div className="kpi"><span>{t("monthlyVat")}</span><strong>{money(unrecoverableMonthlyVat)}</strong></div>
@@ -75,7 +77,7 @@ export function VatSummaryCard({ p, r }) {
 
   if (dealType === "finance") {
     return <section className="card">
-      <h2>{t("vatImpact")}</h2>
+      <h2>{t("vatImpact")}</h2><p className="hint">{customerCashBasis(p,r)}</p>
       <div className="kpis">
         <div className="kpi"><span>{t("monthlyFinancing")}</span><strong>{money(financingMonthly)}</strong></div>
         <div className="kpi"><span>{t("monthlyService")}</span><strong>{money(serviceMonthly)}</strong></div>
@@ -87,13 +89,13 @@ export function VatSummaryCard({ p, r }) {
     </section>;
   }
 
-  const payback = summary.municipalityPayback == null ? "-" : `${formatNumber(summary.municipalityPayback, p.language, 1)} ${t("years")}`;
+  const payback = cash.payback == null ? "-" : `${formatNumber(cash.payback, p.language, 1)} ${t("years")}`;
   return <section className="card">
-    <h2>{t("vatImpact")}</h2>
+    <h2>{t("vatImpact")}</h2><p className="hint">{customerCashBasis(p,r)}</p>
     <div className="kpis">
       <div className="kpi"><span>{t("netCapex")}</span><strong>{money(summary.capexNet)}</strong></div>
       <div className="kpi"><span>{t("nonrecoverableVat")}</span><strong>{money(summary.unrecoverableCapexVat)}</strong></div>
-      <div className="kpi"><span>{t("grossCapex")}</span><strong>{money(summary.municipalityCapexCash)}</strong></div>
+      <div className="kpi"><span>{t("grossCapex")}</span><strong>{money(cash.initialInvestment)}</strong></div>
       <div className="kpi"><span>{t("payback")}</span><strong>{payback}</strong></div>
       <div className="kpi"><span>{t("npv")}</span><strong>{money(customerCashNpv)}</strong></div>
     </div>
