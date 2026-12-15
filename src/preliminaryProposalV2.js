@@ -1,3 +1,5 @@
+import { energySummaryText } from "./customerEnergyPdf.js";
+import { annualServiceFeeBreakdown, energyLabels } from "./customerEnergyBreakdown.js";
 import { proposalSolutionScope } from "./proposalSolutionScope.js";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -231,7 +233,11 @@ export function generatePdf(row, version) {
     ...alignedTable({ 0: "right", 1: "right", 2: "right", 3: "right", 4: "right" }),
   });
 
-  let y = doc.lastAutoTable.finalY + 12;
+  const energySummary = energySummaryText(calculated, lang);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...navy);
+  const energySummaryLines = energySummary ? doc.splitTextToSize(pdfSafeText(energySummary), 182) : [];
+  if (energySummaryLines.length) doc.text(energySummaryLines, 14, doc.lastAutoTable.finalY + 5);
+  let y = doc.lastAutoTable.finalY + 12 + energySummaryLines.length * 3.8;
   section(it ? "Cliente e progetto" : "Customer & Project", y);
   proposalTable(doc, {
     startY: y + 5, theme: "plain",
@@ -310,6 +316,13 @@ export function generatePdf(row, version) {
 
   y = doc.lastAutoTable.finalY + 6;
   section(it ? "Come si genera il beneficio annuo" : "Annual benefit bridge", y);
+  const feeBreakdown = annualServiceFeeBreakdown(calculated);
+  const feeLabels = energyLabels(lang);
+  const includedFeeRows = feeBreakdown && feeBreakdown.total <= annualFee + 0.000001
+    ? [[feeLabels.service, money(feeBreakdown.total, lang)],
+       [feeLabels.fixedFee, money(feeBreakdown.fixed, lang)],
+       [feeLabels.adaptiveFee, money(feeBreakdown.adaptive, lang)]]
+    : [];
   const annualBenefitRows = [
     [it ? "Risparmio energia" : "Energy saving", money(energySaving, lang)],
     ...(hybridBenefitEur > 0 ? [[it ? "di cui Hybrid Solar (già incluso)" : "of which Hybrid Solar (already included)", money(hybridBenefitEur, lang)]] : []),
@@ -321,6 +334,7 @@ export function generatePdf(row, version) {
         : (it ? "Pagamento annuale totale cliente - lordo IVA" : "Total annual customer payment - incl. VAT"),
       `(${money(grossAnnualCustomerPayment, lang)})`,
     ]] : []),
+    ...includedFeeRows,
     [customerText(it ? "Beneficio netto annuo Comune" : "Municipality annual net benefit"), money(netBenefit, lang)],
   ];
   proposalTable(doc, {
@@ -412,6 +426,7 @@ export function generatePdf(row, version) {
 
   const pdfName = filename(code, version);
   doc.__vimaluxProposalProject = project;
+  doc.__vimaluxProposalCalculated = calculated;
   doc.save(pdfName);
   return pdfName;
 }
