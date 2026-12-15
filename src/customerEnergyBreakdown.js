@@ -1,0 +1,107 @@
+// Presentation only: all energy stages come from the authoritative Business Case.
+const finite = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
+const n = (value) => finite(value) ? Number(value) : 0;
+const close = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+export const energyColors = {
+  nominal: [148, 163, 184], existing: [203, 213, 225], baseline: [37, 99, 155],
+  residual: [100, 116, 139], led: [132, 204, 22], clo: [20, 184, 166],
+  adaptive: [21, 128, 61], hybrid: [234, 179, 8],
+};
+const copy = {
+  it: {
+    title: "Analisi dei consumi energetici", subtitle: "Anno 1 - confronto dell'intero impianto a parità di perimetro.",
+    nominal: "Consumo nominale esistente", existing: "Dimmerazione esistente (già acquisita)", baseline: "Consumo attuale di riferimento",
+    led: "Risparmio LED incrementale", ledStage: "Consumo dopo upgrade LED", clo: "Risparmio CLO", cloStage: "Consumo dopo CLO",
+    adaptive: "Risparmio Adaptive Dimming", hybrid: "Hybrid Solar - offset dalla rete", residual: "Consumo finale", gridResidual: "Prelievo finale dalla rete",
+    total: "Risparmio annuo totale", gridTotal: "Riduzione annua del prelievo", composition: "Composizione del risparmio", unit: "kWh/anno",
+    share: "% baseline", component: "Componente", value: "Valore energia/anno", currentShort: "Attuale", finalShort: "Dopo intervento", savedShort: "Risparmio",
+    note: "La dimmerazione esistente è sottratta prima di LED, CLO e Adaptive Dimming e non è attribuita a VIMALUX. Baseline stimata dai dati configurati; da confermare in sito.",
+    rounding: "Valori arrotondati solo per la presentazione; possibili differenze di arrotondamento.",
+    increase: "Una componente negativa indica un aumento di consumo. Le componenti positive non formano una barra al 100% della baseline in questo caso.",
+    mismatch: "Dettaglio non riconciliato ai totali del Business Case; verificare i dati prima di attribuire i risparmi.",
+    noBaseline: "Percentuali non applicabili: consumo di riferimento nullo.", unavailable: "Dati energetici non disponibili.",
+    service: "Dettaglio canoni annui (netto IVA; già inclusi nei pagamenti)", fixedFee: "OPEX fisso servizi", adaptiveFee: "Canone Adaptive Dimming", serviceTotal: "Totale OPEX servizi",
+    unchanged: "Consumo apparecchi non aggiornati", hybridNote: "Hybrid Solar riduce il prelievo dalla rete, non il fabbisogno elettrico degli apparecchi.",
+  },
+  en: {
+    title: "Energy consumption analysis", subtitle: "Year 1 - comparison of the entire installation on a like-for-like scope.",
+    nominal: "Existing nominal consumption", existing: "Existing dimming (already achieved)", baseline: "Current reference consumption",
+    led: "Incremental LED saving", ledStage: "Consumption after LED upgrade", clo: "CLO saving", cloStage: "Consumption after CLO",
+    adaptive: "Adaptive Dimming saving", hybrid: "Hybrid Solar - grid offset", residual: "Final consumption", gridResidual: "Final grid consumption",
+    total: "Total annual energy saving", gridTotal: "Total annual grid reduction", composition: "Energy savings composition", unit: "kWh/year",
+    share: "% of baseline", component: "Component", value: "Annual energy value", currentShort: "Current", finalShort: "After upgrade", savedShort: "Saving",
+    note: "Existing dimming is deducted before LED, CLO and Adaptive Dimming and is not attributed to VIMALUX. Baseline estimated from configured data; confirm on site.",
+    rounding: "Values are rounded for display only; rounding differences are possible.",
+    increase: "A negative component indicates increased consumption. Positive components do not form a 100% baseline bar in this case.",
+    mismatch: "Breakdown does not reconcile to Business Case totals; verify inputs before attributing savings.",
+    noBaseline: "Percentages not applicable: zero reference consumption.", unavailable: "Energy data unavailable.",
+    service: "Annual service fees (excl. VAT; already included in payments)", fixedFee: "Fixed service OPEX", adaptiveFee: "Adaptive Dimming fee", serviceTotal: "Total service OPEX",
+    unchanged: "Non-upgraded luminaire consumption", hybridNote: "Hybrid Solar reduces grid draw, not the electrical demand of the luminaires.",
+  },
+  es: {
+    title: "Análisis del consumo energético", subtitle: "Año 1 - comparación de toda la instalación con el mismo alcance.",
+    nominal: "Consumo nominal existente", existing: "Regulación existente (ya obtenida)", baseline: "Consumo actual de referencia",
+    led: "Ahorro LED incremental", ledStage: "Consumo tras mejora LED", clo: "Ahorro CLO", cloStage: "Consumo tras CLO",
+    adaptive: "Ahorro Adaptive Dimming", hybrid: "Hybrid Solar - reducción de red", residual: "Consumo final", gridResidual: "Consumo final de la red",
+    total: "Ahorro energético anual total", gridTotal: "Reducción anual de la red", composition: "Composición del ahorro", unit: "kWh/año",
+    share: "% de referencia", component: "Componente", value: "Valor energético anual", currentShort: "Actual", finalShort: "Tras la mejora", savedShort: "Ahorro",
+    note: "La regulación existente se descuenta antes de LED, CLO y Adaptive Dimming y no se atribuye a VIMALUX. Referencia estimada con los datos configurados; confirmar in situ.",
+    rounding: "Valores redondeados solo para presentación; puede haber diferencias de redondeo.",
+    increase: "Un componente negativo indica un aumento de consumo. En este caso los componentes positivos no forman una barra del 100% de referencia.",
+    mismatch: "El detalle no coincide con los totales del Business Case; verificar los datos antes de atribuir ahorros.",
+    noBaseline: "Porcentajes no aplicables: consumo de referencia nulo.", unavailable: "Datos energéticos no disponibles.",
+    service: "Cuotas anuales de servicio (sin IVA; ya incluidas en pagos)", fixedFee: "OPEX fijo de servicios", adaptiveFee: "Cuota Adaptive Dimming", serviceTotal: "OPEX total de servicios",
+    unchanged: "Consumo de luminarias no renovadas", hybridNote: "Hybrid Solar reduce el consumo de la red, no la demanda eléctrica de las luminarias.",
+  },
+  da: {
+    title: "Analyse af energiforbruget", subtitle: "År 1 - sammenligning af hele installationen med samme afgrænsning.",
+    nominal: "Eksisterende nominelt forbrug", existing: "Eksisterende dæmpning (allerede opnået)", baseline: "Nuværende referenceforbrug",
+    led: "Inkrementel LED-besparelse", ledStage: "Forbrug efter LED-opgradering", clo: "CLO-besparelse", cloStage: "Forbrug efter CLO",
+    adaptive: "Adaptive Dimming-besparelse", hybrid: "Hybrid Solar - reduktion af netforbrug", residual: "Fremtidigt forbrug", gridResidual: "Fremtidigt netforbrug",
+    total: "Samlet årlig energibesparelse", gridTotal: "Samlet årlig netreduktion", composition: "Besparelsens sammensætning", unit: "kWh/år",
+    share: "% af reference", component: "Komponent", value: "Årlig energiværdi", currentShort: "Nuværende", finalShort: "Efter opgradering", savedShort: "Besparelse",
+    note: "Eksisterende dæmpning fratrækkes før LED, CLO og Adaptive Dimming og tilskrives ikke VIMALUX. Reference beregnet ud fra de indtastede data; verificeres på stedet.",
+    rounding: "Værdier afrundes kun ved visning; afrundingsdifferencer kan forekomme.",
+    increase: "En negativ komponent betyder øget forbrug. De positive komponenter danner i dette tilfælde ikke en 100%-referencebjælke.",
+    mismatch: "Opdelingen stemmer ikke med Business Case-totalerne; verificér data, før besparelser tilskrives.",
+    noBaseline: "Procenter kan ikke beregnes: referenceforbrug er nul.", unavailable: "Energidata er ikke tilgængelige.",
+    service: "Årlige servicebetalinger (ekskl. moms; allerede inkluderet i betalingerne)", fixedFee: "Fast service-OPEX", adaptiveFee: "Adaptive Dimming-service", serviceTotal: "Samlet service-OPEX",
+    unchanged: "Forbrug fra ikke-opgraderede armaturer", hybridNote: "Hybrid Solar reducerer netforbruget, ikke armaturernes elektriske energibehov.",
+  },
+};
+export const energyLabels = (lang) => copy[lang] || copy.en;
+export function energyBreakdown(result = {}) {
+  const available = ["nominalSystemKwh", "existingDimmingSavingKwh", "baselineKwh", "ledKwh", "cloSavingKwh", "afterCloKwh", "powerAidSavingKwh", "finalKwh"].every((key) => finite(result[key]));
+  const nominal = n(result.nominalSystemKwh), existing = n(result.existingDimmingSavingKwh);
+  const baseline = n(result.baselineKwh), ledStage = n(result.ledKwh), cloStage = n(result.afterCloKwh);
+  const final = n(result.finalKwh), total = baseline - final;
+  // The engine exposes LED saving floored at zero. For an energy bridge, preserve
+  // a genuine increase (e.g. existing deep dimming) rather than inventing savings.
+  const led = baseline - ledStage, clo = n(result.cloSavingKwh), adaptive = n(result.powerAidSavingKwh);
+  const hybrid = n(result.hybridSolarSavingKwh);
+  const components = [{ key: "led", value: led }, { key: "clo", value: clo }, { key: "adaptive", value: adaptive }, { key: "hybrid", value: hybrid }].filter(({ value }) => Math.abs(value) > 1e-8);
+  const reconciled = available && [nominal, existing, baseline, ledStage, cloStage, final, clo, adaptive, hybrid].every((v) => v >= 0)
+    && close(nominal - existing, baseline) && close(ledStage - clo, cloStage)
+    && close(components.reduce((sum, item) => sum + item.value, 0), total);
+  const stack = [{ key: "residual", value: final }, ...components].filter(({ value }) => value > 0);
+  const negative = components.some(({ value }) => value < 0);
+  const rows = [
+    { key: "nominal", value: nominal }, { key: "existing", value: -existing },
+    { key: "baseline", value: baseline }, { key: "ledStage", value: ledStage },
+    { key: "led", value: led, saving: true },
+    ...(result.cmsEnabled || clo !== 0 ? [{ key: "clo", value: clo, saving: true }, { key: "cloStage", value: cloStage }] : []),
+    ...(result.powerAidEnabled || adaptive !== 0 ? [{ key: "adaptive", value: adaptive, saving: true }] : []),
+    ...(hybrid !== 0 ? [{ key: "hybrid", value: hybrid, saving: true }] : []),
+    { key: hybrid > 0 ? "gridResidual" : "residual", value: final, share: true },
+    { key: hybrid > 0 ? "gridTotal" : "total", value: total, saving: true, total: true },
+    ...(n(result.notUpgradedBaselineKwh) > 0 ? [{ key: "unchanged", value: n(result.notUpgradedBaselineKwh) }] : []),
+  ];
+  return { available, reconciled, negative, nominal, existing, baseline, final, total, hybrid, components, stack, rows,
+    percent: (value) => baseline > 0 ? value / baseline * 100 : null };
+}
+export function annualServiceFeeBreakdown(result = {}) {
+  const fixed = n(result.fixedAnnualOpex), adaptive = n(result.powerAidCustomerFee), total = n(result.totalAnnualOpex);
+  return finite(result.fixedAnnualOpex) && finite(result.powerAidCustomerFee) && finite(result.totalAnnualOpex)
+    && fixed >= 0 && adaptive > 0 && close(fixed + adaptive, total)
+    ? { fixed, adaptive, total } : null;
+}
