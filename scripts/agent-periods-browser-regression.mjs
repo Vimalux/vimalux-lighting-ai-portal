@@ -1,3 +1,4 @@
+import { formatNumber } from "../src/i18n.js";
 import { readFile } from "node:fs/promises";
 import { calculateBusinessCase } from "../src/calculations.js";
 import assert from "node:assert/strict";
@@ -133,7 +134,7 @@ try {
   const actualRows=await energy.locator("tbody tr").allTextContents();
   assert.ok(actualRows.findIndex(x=>x.includes(labels[1]))<actualRows.findIndex(x=>x.includes(labels[4])));
   assert.ok(actualRows.findIndex(x=>x.includes(labels[1]))<actualRows.findIndex(x=>x.includes(labels[5])));
-  const formatKwh=v=>new Intl.NumberFormat("it-IT",{maximumFractionDigits:0}).format(v);
+  const formatKwh=v=>formatNumber(v,"it");
   for(const value of [calculated.baselineKwh,calculated.finalKwh,calculated.baselineKwh-calculated.finalKwh])
     assert.ok(energyText.includes(formatKwh(value)),"Customer report missing calculated kWh "+value);
   const verifyPdf=async(button, filenamePattern)=>{
