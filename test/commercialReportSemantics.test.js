@@ -37,7 +37,8 @@ test("zero-Hybrid CAPEX page switches to LED-only wording", () => {
 });
 
 test("LaaS cash-flow labels canone and included OPEX explicitly", () => {
-  assert.match(cashPage, /Canone lordo IVA/);
+  assert.match(cashPage, /isLaaS \? \(it \? "Canone" : "Lease payment"\)/);
+  assert.match(cashPage, /cashMetrics\.recoverablePercent === 100 \? cashLabels\.net : cashLabels\.effective/);
   assert.match(cashPage, /OPEX servizi \(incluso\)/);
 });
 
