@@ -155,7 +155,7 @@ export function generatePdf(row, version) {
   const grossAnnualCustomerPayment = cashMetrics.annualPayment;
   const netContractValue = Math.max(0, Number(calculated.totalContractRevenue ?? result.tcv) || 0);
   const grossContractValue = Number(calculated.customerGrossContractValue ?? netContractValue);
-  const summaryAnnualPaymentLabel = isFinanced ? cashLabels.annualPayment : cashLabels.annualService;
+  const summaryAnnualPaymentLabel = isLaaS ? cashLabels.annualLaaS : isFinanced ? cashLabels.annualPayment : cashLabels.annualService;
   const summaryTcvLabel = cashLabels.contractCash;
   const monthlyFinancingPayment = Math.max(0, Number(calculated.financingMonthlyPayment) || 0);
   const monthlyServiceOpex = Math.max(0, Number(calculated.totalAnnualOpex) || 0) / 12;
@@ -259,7 +259,7 @@ export function generatePdf(row, version) {
       [summaryAnnualPaymentLabel, money(grossAnnualCustomerPayment, lang)],
       ...(isLaaS ? [
         [it ? "Canone mensile LaaS / Noleggio tutto incluso - netto IVA" : "Monthly all-inclusive LaaS / lease payment - excl. VAT", money(monthlyCustomerPayment, lang)],
-        [cashLabels.monthlyPayment, money(grossMonthlyCustomerPayment, lang)],
+        [cashLabels.monthlyLaaS, money(grossMonthlyCustomerPayment, lang)],
         [it ? "OPEX servizi / mese (incluso nel canone)" : "Service OPEX / month (included in payment)", money(monthlyServiceOpex, lang)],
       ] : isFinance ? [
         [it ? "Rata mensile finanziamento CAPEX" : "Monthly CAPEX financing payment", money(monthlyFinancingPayment, lang)],
