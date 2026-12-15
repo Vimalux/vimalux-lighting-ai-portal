@@ -2,7 +2,8 @@ import { customerCashMetrics, customerCashLabels, customerCashBasis } from "./cu
 import { appendCustomerEnergyPage, energySummaryText } from "./customerEnergyPdf.js";
 
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTableModule from "jspdf-autotable";
+const autoTable = typeof autoTableModule === "function" ? autoTableModule : autoTableModule.default;
 import { formatMoney, formatNumber, formatPercent, useT } from "./i18n.js";
 import { aggregateReplacementRows } from "./reportSummary.js";
 import { reportCommercialContext } from "./reportCommercial.js";
@@ -12,7 +13,7 @@ import { selectedPartnerEquipment } from "./partnerEquipment.js";
 import { localizePdfReportText } from "./pdfReportCopy.js";
 import { customerReportT } from "./customerReportCopy.js";
 
-export function generateCustomerPdf(project, result) {
+export function generateCustomerPdf(project, result, options = {}) {
   result = contractReportResult(result);
   const lang = project.language;
   const t = useT(lang);
@@ -26,7 +27,8 @@ export function generateCustomerPdf(project, result) {
   const cashMetrics = customerCashMetrics(result);
   const cashLabels = customerCashLabels(lang);
   const { projectType, financed } = commercial;
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const Pdf = typeof jsPDF === "function" ? jsPDF : jsPDF.jsPDF;
+  const doc = new Pdf({ unit: "mm", format: "a4" });
   const alignTableHeaders = (...alignments) => (data) => {
     if (data.section === "head") data.cell.styles.halign = alignments[data.column.index] || "left";
   };
@@ -36,6 +38,25 @@ export function generateCustomerPdf(project, result) {
     doc.setFontSize(13);
     doc.text(text, 14, y);
     doc.setTextColor(15, 23, 42);
+  };
+  // Keep each heading with at least the first meaningful rows; use the
+  // remaining space on a continuation page before starting a new page.
+  const nextSection = (title, minimumTableHeight = 24) => {
+    let y = doc.lastAutoTable.finalY + 9;
+    if (y + 5 + minimumTableHeight > 277) {
+      doc.addPage();
+      y = 18;
+    }
+    section(title, y);
+    return y + 5;
+  };
+  const flowText = (value, y, { size = 7.5, bold = false, color = [71,85,105], gap = 2 } = {}) => {
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setFontSize(size);
+    doc.setTextColor(...color);
+    const lines = doc.splitTextToSize(value, 182);
+    doc.text(lines, 14, y);
+    return y + lines.length * doc.getLineHeight() / doc.internal.scaleFactor + gap;
   };
   const rows = (items) => items.filter((item) => item && item[1] !== "" && item[1] != null).map(([label, value]) => [label, String(value)]);
   const drawCustomerValueChart = () => {
@@ -146,44 +167,34 @@ export function generateCustomerPdf(project, result) {
     columnStyles: { 0: { halign: "left" }, 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" } },
     didParseCell: alignTableHeaders("left", "right", "right", "right", "right", "right", "right"),
   });
-  doc.setFontSize(10);
-  doc.text(t(result.customerDecisionStatus), 14, doc.lastAutoTable.finalY + 8, { maxWidth: 182 });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(commercial.annualNetFootnote, 14, doc.lastAutoTable.finalY + 14, { maxWidth: 182 });
+  let executiveY = doc.lastAutoTable.finalY + 7;
+  executiveY = flowText(t(result.customerDecisionStatus), executiveY, {size:10,bold:true,color:[15,23,42],gap:2});
+  executiveY = flowText(commercial.annualNetFootnote, executiveY);
   if (!cashDeal) {
-    doc.text(`${pdfT(it ? "Metriche tecniche del progetto - indipendenti dal finanziamento" : "Technical project metrics - independent of financing")}: ${paybackLabel} ${result.payback == null ? t("notAvailable") : `${formatNumber(result.payback, lang, 1)} ${t("years")}`} · ${roiLabel} ${percent(result.roiPercent)}`, 14, doc.lastAutoTable.finalY + 19, { maxWidth: 182 });
+    executiveY = flowText(`${pdfT(it ? "Metriche tecniche del progetto - indipendenti dal finanziamento" : "Technical project metrics - independent of financing")}: ${paybackLabel} ${result.payback == null ? t("notAvailable") : `${formatNumber(result.payback, lang, 1)} ${t("years")}`} · ${roiLabel} ${percent(result.roiPercent)}`, executiveY);
   }
-  doc.setFont("helvetica", "normal");
-  const energySummaryY = doc.lastAutoTable.finalY + (cashDeal ? 19 : 24);
-  doc.text(`${t("energyReduction")}: ${percent(result.energyReductionPercent)}   |   ${pdfT(it ? "Riduzione CO2" : "CO2 reduction")}: ${formatNumber(result.co2ReductionKg / 1000, lang, 1)} t/${pdfT(it ? "anno" : "year")}`, 14, energySummaryY, { maxWidth: 182 });
-  doc.setTextColor(15, 23, 42);
-
+  executiveY = flowText(`${t("energyReduction")}: ${percent(result.energyReductionPercent)}   |   ${pdfT(it ? "Riduzione CO2" : "CO2 reduction")}: ${formatNumber(result.co2ReductionKg / 1000, lang, 1)} t/${pdfT(it ? "anno" : "year")}`, executiveY);
   const energySummary = energySummaryText(result, lang);
-  const energySummaryLines = energySummary ? doc.splitTextToSize(energySummary, 182) : [];
-  if (energySummaryLines.length) doc.text(energySummaryLines, 14, energySummaryY + 5);
-  const basisLines = doc.splitTextToSize(customerCashBasis(project, result), 182);
-  doc.text(basisLines, 14, energySummaryY + 5 + energySummaryLines.length * 3.5);
-  const energyOffset = (energySummaryLines.length + basisLines.length) * 3.5;
-  const customerSectionOffset = (cashDeal ? 33 : 38) + energyOffset;
-  const customerSectionTableOffset = (cashDeal ? 38 : 43) + energyOffset;
-  section(pdfT(it ? "Cliente e progetto" : "Customer and project"), doc.lastAutoTable.finalY + customerSectionOffset);
+  if (energySummary) executiveY = flowText(energySummary, executiveY, {color:[15,23,42]});
+  executiveY = flowText(customerCashBasis(project, result), executiveY, {color:[15,23,42]});
+  section(pdfT(it ? "Cliente e progetto" : "Customer and project"), executiveY + 4);
   autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + customerSectionTableOffset,
+    startY: executiveY + 9,
+    margin: {top:14,bottom:18}, rowPageBreak:"avoid",
     theme: "plain",
     body: rows([[pdfT(it ? "Cliente" : "Customer"), project.customer.name], [pdfT(it ? "Provincia" : "Province"), project.customer.province], [pdfT(it ? "Regione" : "Region"), project.customer.region], [pdfT(it ? "Contatto" : "Contact"), project.customer.contact], ["Email", project.customer.email], [pdfT(it ? "Telefono" : "Telephone"), project.customer.telephone], [pdfT(it ? "Progetto" : "Project"), project.project.name], [pdfT(it ? "Consulente" : "Consultant"), project.project.consultant], [pdfT(it ? "Data" : "Date"), project.project.date], [pdfT(it ? "Garanzia apparecchi" : "Luminaire warranty"), warrantyLabel(project, lang)]]),
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 48 } },
     styles: { font: "helvetica", fontSize: 9, cellPadding: 1.4, halign: "left" },
   });
 
-  section(pdfT(it ? "Assunzioni principali" : "Key assumptions"), doc.lastAutoTable.finalY + 8);
+  const assumptionsY = nextSection(pdfT(it ? "Assunzioni principali" : "Key assumptions"));
   const technology = [...new Set(project.groups.map((group) => group.technology))].join(", ");
   const averageExistingWattage = result.totalQuantity ? result.groupRows.reduce((sum, group) => sum + group.quantity * Number(group.existingWattage || 0), 0) / result.totalQuantity : 0;
   const proposedProducts = [...new Set(result.groupRows.filter((group) => group.upgradeSelected).map((group) => group.product?.name).filter(Boolean))].join(", ");
   const proposedWattages = [...new Set(result.groupRows.filter((group) => group.upgradeSelected).map((group) => Number(group.product?.wattage || 0)).filter(Boolean))].sort((a, b) => a - b).map((value) => `${formatNumber(value, lang)} W`).join(", ");
   autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 13,
+    startY: assumptionsY,
+    margin: {top:14,bottom:18}, rowPageBreak:"avoid",
     theme: "striped",
     body: rows([
       [pdfT(it ? "Numero apparecchi" : "Number of luminaires"), formatNumber(result.totalQuantity, lang)],
@@ -196,7 +207,7 @@ export function generateCustomerPdf(project, result) {
       [pdfT(it ? "Ore operative" : "Operating hours"), formatNumber(project.assumptions.operatingHours, lang)],
       [pdfT(it ? "Prezzo energia" : "Energy price"), `${formatMoney(project.assumptions.energyPrice, lang, project.project.currency, 2)}/kWh`],
       [pdfT(it ? "Profilo dimmer esistente" : "Existing dimming profile"), [...new Set(result.groupRows.map((g) => g.existingDimmingProfile === "fixed" ? `${pdfT("Fixed")} ${formatNumber(g.dimmingPercent, lang, 1)}%${g.existingDimmingNote ? ` (${g.existingDimmingNote})` : ""}` : pdfT("None")))].join(", ")],
-      [pdfT(it ? "Periodo di finanziamento" : "Financing Period"), `${result.financingPeriod} ${t("years")}`],
+      financed ? [pdfT(it ? "Periodo di finanziamento" : "Financing Period"), `${result.financingPeriod} ${t("years")}`] : null,
       [pdfT(it ? "Periodo accordo servizi" : "Service Agreement Period"), `${result.serviceAgreementPeriod} ${t("years")}`],
       [pdfT(it ? "Tipo di progetto" : "Project type"), projectType],
       financed ? [pdfT(it ? "Tasso di interesse" : "Interest rate"), percent(project.assumptions.interestRate)] : null,
@@ -216,11 +227,11 @@ export function generateCustomerPdf(project, result) {
     columnStyles: { 0: { halign: "left", cellWidth: 98 }, 1: { halign: "left" } },
   });
 
-  doc.addPage();
-  section(pdfT(it ? "Soluzione proposta" : "Proposed solution summary"), 18);
+  const solutionY = nextSection(pdfT(it ? "Soluzione proposta" : "Proposed solution summary"), 32);
   const replacementRows = aggregateReplacementRows(result.groupRows.filter((group) => group.upgradeSelected));
   autoTable(doc, {
-    startY: 23,
+    startY: solutionY,
+    margin: {top:14,bottom:18}, rowPageBreak:"avoid",
     head: [[pdfT(it ? "Tecnologia esistente" : "Existing technology"), pdfT(it ? "Potenza esistente" : "Existing wattage"), pdfT(it ? "Quantità" : "Quantity"), pdfT(it ? "Nuovo prodotto LED" : "New LED product"), pdfT(it ? "Potenza impostata" : "Configured wattage")]],
     body: replacementRows.map((row) => [row.technology, `${formatNumber(row.existingWattage, lang)} W`, formatNumber(row.quantity, lang), row.productName, `${formatNumber(row.configuredLedWattage, lang)} W`]),
     headStyles: { fillColor: [15, 118, 110] },
@@ -235,9 +246,10 @@ export function generateCustomerPdf(project, result) {
       quantity,
       [product.name || product.id, product.supplierSku || product.sku].filter(Boolean).join(" · "),
     ]);
-    section(pdfT(it ? "Hardware Smart Lighting" : "Smart Lighting hardware"), doc.lastAutoTable.finalY + 9);
+    const hardwareY = nextSection(pdfT(it ? "Hardware Smart Lighting" : "Smart Lighting hardware"), 20);
     autoTable(doc, {
-      startY: doc.lastAutoTable.finalY + 14,
+      startY: hardwareY,
+      margin: {top:14,bottom:18}, rowPageBreak:"avoid",
       head: [[pdfT(it ? "Componente" : "Component"), pdfT(it ? "Quantità" : "Quantity"), pdfT(it ? "Prodotto" : "Product")]],
       body: [["LCU", result.lcuQuantity, result.hardware.lcu.name || "-"], [pdfT("Gateway"), result.hardware.gatewayQty, result.hardware.gateway.name || "-"], [pdfT("Antenna"), result.hardware.antennaQty, result.hardware.antenna.name || "-"], [pdfT(it ? "Contatore" : "Energy meter"), result.hardware.meterQty, result.hardware.meter.name || "-"], ...partnerHardwareRows].filter(([, quantity]) => quantity > 0).map(([component, quantity, product]) => [component, formatNumber(quantity, lang), product]),
       headStyles: { fillColor: [15, 118, 110] },
@@ -247,9 +259,10 @@ export function generateCustomerPdf(project, result) {
     });
   }
 
-  section(pdfT(it ? "Risultato energetico ed economico" : "Energy and economic result"), doc.lastAutoTable.finalY + 9);
+  const resultsY = nextSection(pdfT(it ? "Risultato energetico ed economico" : "Energy and economic result"), 24);
   autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 14,
+    startY: resultsY,
+    margin: {top:14,bottom:18}, rowPageBreak:"avoid",
     theme: "striped",
     body: rows([[pdfT(it ? "Consumo nominale di sistema" : "Nominal system consumption"), `${formatNumber(result.nominalSystemKwh, lang)} kWh`], [pdfT(it ? "Riduzione dimmer esistente" : "Existing fixed dimming reduction"), `${formatNumber(result.existingDimmingSavingKwh, lang)} kWh`], [pdfT(it ? "Baseline intera installazione" : "Whole-installation baseline"), `${formatNumber(result.baselineKwh, lang)} kWh`], [pdfT(it ? "Baseline apparecchi selezionati" : "Selected-luminaire baseline"), `${formatNumber(result.upgradedBaselineKwh, lang)} kWh`], [pdfT(it ? "Consumo apparecchi non sostituiti" : "Non-upgraded consumption"), `${formatNumber(result.notUpgradedBaselineKwh, lang)} kWh`], [pdfT(it ? "Consumo LED / installazione post-upgrade" : "LED / post-upgrade installation consumption"), `${formatNumber(result.ledKwh, lang)} kWh`], [t("ledSaving"), `${formatNumber(result.ledSavingKwh, lang)} kWh`], [t("cloSaving"), `${formatNumber(result.cloSavingKwh, lang)} kWh`], [pdfT(it ? "Consumo dopo CLO" : "Consumption after CLO"), `${formatNumber(result.afterCloKwh, lang)} kWh`], [t("powerSaving"), `${formatNumber(result.powerAidSavingKwh, lang)} kWh`], [pdfT(it ? "Consumo finale apparecchi aggiornati" : "Upgraded-luminaire final consumption"), `${formatNumber(result.upgradedFinalKwh, lang)} kWh`], [pdfT(it ? "Consumo finale intera installazione" : "Whole-installation final consumption"), `${formatNumber(result.finalKwh, lang)} kWh`], [pdfT(it ? "Riduzione apparecchi aggiornati" : "Upgraded-luminaire reduction"), percent(result.upgradedEnergyReductionPercent)], [pdfT(it ? "Riduzione intera installazione" : "Whole-installation reduction"), percent(result.energyReductionPercent)], [pdfT(it ? "Riduzione CO2" : "CO2 reduction"), `${formatNumber(result.co2ReductionKg / 1000, lang, 1)} ${pdfT(it ? "t/anno" : "t/year")}`], [t("maintenanceSaving"), money(result.maintenanceSaving)], [cashMetrics.allInclusive ? cashLabels.includedService : cashLabels.annualService, money2(cashMetrics.annualService)], [t("npv"), money(cashMetrics.npv)], [`${t("lifecycle")} - ${result.analysisPeriod} ${t("years")}`, money(cashMetrics.lifecycle)]]),
     styles: { font: "helvetica", fontSize: 7.2, cellPadding: 0.7 },
@@ -271,10 +284,11 @@ export function generateCustomerPdf(project, result) {
   const additionalCapexRows = additionalCostRows("capex", money);
   const additionalAnnualOpexRows = additionalCostRows("opex_annual", money2);
 
-  section(`${pdfT(it ? "Dettaglio CAPEX e OPEX" : "CAPEX and OPEX breakdown")} (${cashLabels.net})`, doc.lastAutoTable.finalY + 9);
+  const capexTitle = `${pdfT(it ? "Dettaglio CAPEX e OPEX" : "CAPEX and OPEX breakdown")} - ${cashLabels.vatImpact || cashLabels.recoverable}`;
+  const capexY = nextSection(capexTitle, 30);
   autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 14,
-    margin: { bottom: 18 },
+    startY: capexY,
+    margin: { top:14, bottom: 18 }, rowPageBreak:"avoid",
     head: [[pdfT(it ? "Voce" : "Item"), pdfT(it ? "Importo" : "Amount")]],
     body: rows([
       [pdfT(it ? "Apparecchi LED" : "LED luminaires"), money(result.ledCapex)],
@@ -347,5 +361,6 @@ export function generateCustomerPdf(project, result) {
     doc.text(`${project.project.businessCaseId}  |  ${project.project.date}  |  VIMALUX Intelligence`, 14, 286);
     doc.text(`${pdfT(it ? "Pagina" : "Page")} ${page} ${pdfT(it ? "di" : "of")} ${pages}  |  v1.0`, 164, 286);
   }
-  doc.save(`VIMALUX_${project.project.businessCaseId || "Business_Case"}.pdf`);
+  if (options.save !== false) doc.save(`VIMALUX_${project.project.businessCaseId || "Business_Case"}.pdf`);
+  return doc;
 }
