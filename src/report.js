@@ -282,7 +282,7 @@ export function generateCustomerPdf(project, result, options = {}) {
   const additionalCapexRows = additionalCostRows("capex", money);
   const additionalAnnualOpexRows = additionalCostRows("opex_annual", money2);
 
-  const capexTitle = `${pdfT(it ? "Dettaglio CAPEX e OPEX" : "CAPEX and OPEX breakdown")} / ${cashLabels.recoverable}`;
+  const capexTitle = `${pdfT(it ? "Dettaglio CAPEX e OPEX" : "CAPEX and OPEX breakdown")} - ${cashLabels.vatImpact || cashLabels.recoverable}`;
   const capexY = nextSection(capexTitle, 30);
   autoTable(doc, {
     startY: capexY,
