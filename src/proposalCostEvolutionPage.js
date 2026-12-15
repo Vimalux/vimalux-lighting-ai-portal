@@ -230,14 +230,17 @@ export function repairCostEvolutionProposalPage(doc, project, calculated, pageNu
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.text(it ? "Indicatori chiave" : "Key Indicators", 14, 188);
-  const cardW = 33.6;
   const gap = 3.5;
   const energySaved = Math.max(0, safe(calculated.baselineKwh) - safe(calculated.finalKwh));
-  metricCard(doc, 14, 195, cardW, 24, it ? "Riduzione energia" : "Energy reduction", `${reportNumber(calculated.energyReductionPercent, 1, lang)}%`, colors);
-  metricCard(doc, 14 + (cardW + gap), 195, cardW, 24, it ? "Energia risparmiata" : "Energy saved", `${reportNumber(energySaved, 0, lang)} kWh`, colors);
-  metricCard(doc, 14 + 2 * (cardW + gap), 195, cardW, 24, it ? "Beneficio Hybrid" : "Hybrid benefit", reportMoney(calculated.hybridSolarSavingEUR || 0, lang), colors);
-  metricCard(doc, 14 + 3 * (cardW + gap), 195, cardW, 24, it ? "Riduzione CO2" : "CO2 reduction", `${reportNumber(safe(calculated.co2ReductionKg) / 1000, 1, lang)} t/${it ? "anno" : "yr"}`, colors);
-  metricCard(doc, 14 + 4 * (cardW + gap), 195, cardW, 24, it ? "Punti Smart" : "Smart points", reportNumber(calculated.lcuQuantity, 0, lang), colors);
+  const indicators = [
+    [it ? "Riduzione energia" : "Energy reduction", `${reportNumber(calculated.energyReductionPercent, 1, lang)}%`],
+    [it ? "Energia risparmiata" : "Energy saved", `${reportNumber(energySaved, 0, lang)} kWh`],
+    ...(calculated.hybridSolar?.enabled || safe(calculated.hybridSolarSavingEUR) > 0 ? [[it ? "Beneficio Hybrid" : "Hybrid benefit", reportMoney(calculated.hybridSolarSavingEUR || 0, lang)]] : []),
+    [it ? "Riduzione CO2" : "CO2 reduction", `${reportNumber(safe(calculated.co2ReductionKg) / 1000, 1, lang)} t/${it ? "anno" : "yr"}`],
+    [it ? "Punti Smart" : "Smart points", reportNumber(calculated.lcuQuantity, 0, lang)],
+  ];
+  const cardW = (182 - gap * (indicators.length - 1)) / indicators.length;
+  indicators.forEach(([label,value],i) => metricCard(doc,14+i*(cardW+gap),195,cardW,24,label,value,colors));
 
   autoTable(doc, {
     startY: 228,
