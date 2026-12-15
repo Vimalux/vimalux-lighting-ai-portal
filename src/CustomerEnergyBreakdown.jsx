@@ -1,16 +1,9 @@
 import React from "react";
-import { energyBreakdown, energyLabels, energyColors } from "./customerEnergyBreakdown.js";
+import { energyBreakdown, energyLabels, energyColors, energyChartBars } from "./customerEnergyBreakdown.js";
 
 export function CustomerEnergyBreakdown({ project, result, num, money }) {
   const m = energyBreakdown(result), l = energyLabels(project.language);
-  const stackTotal = m.stack.reduce((sum, item) => sum + item.value, 0);
-  const scale = Math.max(1, m.nominal, m.baseline, m.final, stackTotal);
-  const bars = [
-    { label: l.nominal, value: m.nominal, segments: m.reconciled ? [{ key: "baseline", value: m.baseline }, { key: "existing", value: m.existing }] : [{ key: "nominal", value: m.nominal }] },
-    { label: l.baseline, value: m.baseline, segments: [{ key: "baseline", value: m.baseline }] },
-    { label: m.reconciled && !m.negative ? l.composition : (m.hybrid > 0 ? l.gridResidual : l.residual), value: m.reconciled && !m.negative ? m.baseline : m.final,
-      segments: m.reconciled && !m.negative ? m.stack : [{ key: "residual", value: m.final }] },
-  ];
+  const { bars, scale } = energyChartBars(m, l);
   const color = key => "rgb(" + energyColors[key].join(",") + ")";
   const price = Number(project.assumptions?.energyPrice);
   return <section className="customer-energy-breakdown card" aria-label={l.title}>
