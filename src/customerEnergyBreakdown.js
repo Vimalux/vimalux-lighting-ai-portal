@@ -99,6 +99,33 @@ export function energyBreakdown(result = {}) {
   return { available, reconciled, negative, nominal, existing, baseline, final, total, hybrid, components, stack, rows,
     percent: (value) => baseline > 0 ? value / baseline * 100 : null };
 }
+// Shared, localized chart annotations for screen and PDF. Table labels stay
+// stable for existing report consumers. No energy values are recalculated.
+const chartCopy = {
+  it: { current: "Consumo attuale (dopo dimmerazione esistente)", composition: "Consumo finale e risparmi per tecnologia", final: "Consumo finale con soluzione VIMALUX", gridFinal: "Prelievo finale con soluzione VIMALUX", reduction: "Riduzione energetica", gridReduction: "Riduzione del prelievo", legend: "Legenda - quota del consumo attuale", residual: "Consumo residuo", gridResidual: "Prelievo residuo", existing: "Dimmerazione esistente", baseline: "Consumo attuale", nominal: "Consumo nominale", led: "LED", clo: "CLO", adaptive: "Adaptive Dimming", hybrid: "Hybrid Solar" },
+  en: { current: "Current consumption (after existing dimming)", composition: "Final consumption and savings by technology", final: "Final consumption with VIMALUX", gridFinal: "Final grid consumption with VIMALUX", reduction: "Energy reduction", gridReduction: "Grid consumption reduction", legend: "Legend - share of current consumption", residual: "Remaining consumption", gridResidual: "Remaining grid consumption", existing: "Existing dimming", baseline: "Current consumption", nominal: "Nominal consumption", led: "LED", clo: "CLO", adaptive: "Adaptive Dimming", hybrid: "Hybrid Solar" },
+  es: { current: "Consumo actual (tras la regulación existente)", composition: "Consumo final y ahorro por tecnología", final: "Consumo final con VIMALUX", gridFinal: "Consumo final de la red con VIMALUX", reduction: "Reducción energética", gridReduction: "Reducción del consumo de red", legend: "Leyenda - cuota del consumo actual", residual: "Consumo residual", gridResidual: "Consumo residual de red", existing: "Regulación existente", baseline: "Consumo actual", nominal: "Consumo nominal", led: "LED", clo: "CLO", adaptive: "Adaptive Dimming", hybrid: "Hybrid Solar" },
+  da: { current: "Nuværende forbrug (efter eksisterende dæmpning)", composition: "Fremtidigt forbrug og besparelser pr. teknologi", final: "Fremtidigt forbrug med VIMALUX", gridFinal: "Fremtidigt netforbrug med VIMALUX", reduction: "Energireduktion", gridReduction: "Reduktion af netforbrug", legend: "Signatur - andel af nuværende forbrug", residual: "Resterende forbrug", gridResidual: "Resterende netforbrug", existing: "Eksisterende dæmpning", baseline: "Nuværende forbrug", nominal: "Nominelt forbrug", led: "LED", clo: "CLO", adaptive: "Adaptive Dimming", hybrid: "Hybrid Solar" },
+};
+export const energyChartLabels = lang => chartCopy[lang] || chartCopy.en;
+export function energyChartPresentation(m, lang) {
+  const l = energyLabels(lang), c = energyChartLabels(lang);
+  const { bars, scale } = energyChartBars(m, { ...l, baseline: c.current, composition: c.composition, residual: c.final, gridResidual: c.gridFinal });
+  const label = key => key === "residual" && m.hybrid > 0 ? c.gridResidual : c[key] || l[key];
+  const legend = (m.reconciled && !m.negative ? m.stack : [{ key: "residual", value: m.final }])
+    .filter(s => s.value > 0).map(s => ({ ...s, label: label(s.key), percent: m.percent(s.value) }));
+  if (m.reconciled && m.existing > 0) legend.unshift({ key: "existing", label: l.existing, value: m.existing, percent: null });
+  const kpis = [
+    { label: c.baseline, value: m.baseline },
+    { label: m.hybrid > 0 ? l.gridResidual : l.residual, value: m.final },
+    { label: m.hybrid > 0 ? l.gridTotal : l.total, value: m.total },
+    { label: m.hybrid > 0 ? c.gridReduction : c.reduction, value: m.percent(m.total), percentage: true },
+  ];
+  return { bars, scale, legend, kpis, label, legendTitle: c.legend };
+}
+export function energySegmentTextColor(key) {
+  return ["existing", "led", "clo", "hybrid", "nominal"].includes(key) ? [15, 23, 42] : [255, 255, 255];
+}
 export function energyChartBars(m, l) {
   const finalLabel = m.hybrid > 0 ? l.gridResidual : l.residual;
   const bars = [
