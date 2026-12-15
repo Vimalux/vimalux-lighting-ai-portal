@@ -11,6 +11,7 @@ test("Italy base CO2 factor and customer-report VAT semantics stay aligned", () 
   assert.match(proposal, /rate e canoni fissi/i);
   assert.match(cashflow, /Cash flow economico cliente/);
   assert.match(cashflow, /Cash flow annuale cliente/);
-  assert.match(cashflow, /Canone lordo IVA/);
+  assert.match(cashflow, /cashMetrics\.recoverablePercent === 100 \? cashLabels\.net : cashLabels\.effective/);
+  assert.match(cashflow, /Lease payment/);
   assert.doesNotMatch(cashflow, /Valori economici al netto IVA/);
 });

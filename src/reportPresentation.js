@@ -14,7 +14,8 @@ export function reportNumber(value, digits = 0, lang = "en") {
 }
 
 export function reportMoney(value, lang = "en") {
-  const formatted = reportNumber(value, 0, lang);
+  const amount = safeNumber(value);
+  const formatted = reportNumber(Math.abs(amount) < 0.5 ? 0 : amount, 0, lang);
   return ["it", "es", "da"].includes(lang) ? `${formatted} €` : `€${formatted}`;
 }
 

@@ -210,7 +210,8 @@ export function appendHybridProposalPage(doc, project, calculated, options = {})
   const location = data.location || {};
   const resolvedName = String(location.resolvedName || location.query || project?.customer?.name || project?.project?.name || "-");
   const source = String(location.solarSource || "European Commission JRC PVGIS 5.3");
-  const sourceY = Math.min(270, doc.lastAutoTable.finalY + 7);
+  let sourceY = doc.lastAutoTable.finalY + 7;
+  if (sourceY + 12 > 272) { doc.addPage(); sourceY = 20; }
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.2);
   doc.setTextColor(...muted);
@@ -218,5 +219,6 @@ export function appendHybridProposalPage(doc, project, calculated, options = {})
     ? `Dati solari: ${resolvedName} | ${source} | resa annua ${reportNumber(data.annualYieldKwhPerKwp, 0, lang)} kWh/kWp. Il beneficio economico coincide con l'offset rete incluso nel Business Case e non con tutta la produzione PV.`
     : `Solar data: ${resolvedName} | ${source} | annual yield ${reportNumber(data.annualYieldKwhPerKwp, 0, lang)} kWh/kWp. The economic benefit equals the grid offset included in the Business Case, not total PV production.`,
   14, sourceY, { maxWidth: 182 });
+  doc.__vimaluxLastContentY = sourceY + 12;
   return true;
 }

@@ -157,6 +157,10 @@ export function generatePdf(row, version) {
   const grossContractValue = Number(calculated.customerGrossContractValue ?? netContractValue);
   const summaryAnnualPaymentLabel = isLaaS ? cashLabels.annualLaaS : isFinanced ? cashLabels.annualPayment : cashLabels.annualService;
   const summaryTcvLabel = cashLabels.contractCash;
+  const differs = (a,b) => Math.abs(a-b) > 0.000001;
+  const effectiveBasis = cashMetrics.recoverablePercent === 100 ? cashLabels.net : cashLabels.effective;
+  const actualPaymentLabel = `${summaryAnnualPaymentLabel} (${effectiveBasis})`;
+  const actualMonthlyLabel = `${isLaaS ? cashLabels.monthlyLaaS : cashLabels.monthlyPayment} (${effectiveBasis})`;
   const monthlyFinancingPayment = Math.max(0, Number(calculated.financingMonthlyPayment) || 0);
   const monthlyServiceOpex = Math.max(0, Number(calculated.totalAnnualOpex) || 0) / 12;
 
@@ -171,7 +175,7 @@ export function generatePdf(row, version) {
   const write = (value, x, y, options) => doc.text(pdfSafeText(local(value)), x, y, options);
   const proposalTable = (pdf, options) => {
     const localRows = (rows) => rows?.map((row) => row.map((cell) => typeof cell === "string" ? local(cell) : cell));
-    return tableRenderer(pdf, { ...options, head: localRows(options.head), body: localRows(options.body) });
+    return tableRenderer(pdf, { ...options, rowPageBreak: "avoid", margin: {left:14,right:14,top:15,...options.margin,bottom:22}, head: localRows(options.head), body: localRows(options.body) });
   };
   const section = (title, y) => {
     doc.setTextColor(...teal); doc.setFont(PDF_FONT, "bold"); doc.setFontSize(13); write(title, 14, y); doc.setTextColor(...navy);
@@ -204,7 +208,7 @@ export function generatePdf(row, version) {
 
   proposalTable(doc, {
     startY: Math.max(86, 68 + introLines * 3.7 + 5), theme: "grid",
-    head: [[projectCapexLabel, summaryAnnualPaymentLabel, summaryTcvLabel]],
+    head: [[projectCapexLabel, actualPaymentLabel, summaryTcvLabel]],
     body: [[money(isFinanced ? (calculated.totalCapex ?? result.capex) : upfrontCustomerInvestment, lang), money(grossAnnualCustomerPayment, lang), money(grossContractValue, lang)]],
     headStyles: tableHead, styles: { font: "helvetica", fontSize: 8, cellPadding: 2.2 },
     ...alignedTable({ 0: "right", 1: "right", 2: "right" }),
@@ -255,29 +259,30 @@ export function generatePdf(row, version) {
   const commercialRows = [
       [projectCapexLabel, money(isFinanced ? (calculated.totalCapex ?? result.capex) : upfrontCustomerInvestment, lang)],
       ...(isFinanced ? [[it ? "Investimento iniziale cliente" : "Customer upfront investment", money(upfrontCustomerInvestment, lang)]] : []),
-      [annualPaymentLabel, money(annualFee, lang)],
-      [summaryAnnualPaymentLabel, money(grossAnnualCustomerPayment, lang)],
+      ...(differs(annualFee,grossAnnualCustomerPayment) ? [[annualPaymentLabel, money(annualFee, lang)]] : []),
+      [actualPaymentLabel, money(grossAnnualCustomerPayment, lang)],
       ...(isLaaS ? [
-        [it ? "Canone mensile LaaS / Noleggio tutto incluso - netto IVA" : "Monthly all-inclusive LaaS / lease payment - excl. VAT", money(monthlyCustomerPayment, lang)],
-        [cashLabels.monthlyLaaS, money(grossMonthlyCustomerPayment, lang)],
+        ...(differs(monthlyCustomerPayment,grossMonthlyCustomerPayment) ? [[it ? "Canone mensile LaaS / Noleggio tutto incluso - netto IVA" : "Monthly all-inclusive LaaS / lease payment - excl. VAT", money(monthlyCustomerPayment, lang)]] : []),
+        [actualMonthlyLabel, money(grossMonthlyCustomerPayment, lang)],
         [it ? "OPEX servizi / mese (incluso nel canone)" : "Service OPEX / month (included in payment)", money(monthlyServiceOpex, lang)],
       ] : isFinance ? [
         [it ? "Rata mensile finanziamento CAPEX" : "Monthly CAPEX financing payment", money(monthlyFinancingPayment, lang)],
         [it ? "OPEX servizi / mese" : "Service OPEX / month", money(monthlyServiceOpex, lang)],
-        [it ? "Pagamento mensile totale cliente" : "Total monthly customer payment", money(monthlyCustomerPayment, lang)],
-        [cashLabels.monthlyPayment, money(grossMonthlyCustomerPayment, lang)],
+        ...(differs(monthlyCustomerPayment,grossMonthlyCustomerPayment) ? [[`${local(it ? "Pagamento mensile totale cliente" : "Total monthly customer payment")} (${cashLabels.net})`, money(monthlyCustomerPayment, lang)]] : []),
+        [actualMonthlyLabel, money(grossMonthlyCustomerPayment, lang)],
       ] : []),
+      ...(isFinance ? [[local(it ? "Periodo di finanziamento" : "Financing period"), `${calculated.financingPeriod} ${yearUnit}`]] : []),
       [it ? "Durata CMS" : "CMS service term", `${contractYears} ${yearUnit}`],
       ...(project.solution?.powerAidEnabled ? [[it ? "Durata Adaptive Dimming" : "Adaptive Dimming service term", `${powerAidYears} ${yearUnit}`]] : []),
       ...(hybridBenefitEur > 0 ? [[it ? "Beneficio Hybrid Solar annuo (incluso nel risparmio energia)" : "Annual Hybrid Solar benefit (included in energy saving)", money(hybridBenefitEur, lang)]] : []),
-      [it ? `TCV netto IVA ${contractYears} anni` : `TCV excl. VAT ${contractYears} years`, money(netContractValue, lang)],
-      [cashLabels.contractCash, money(grossContractValue, lang)],
+      ...(differs(netContractValue,grossContractValue) ? [[it ? `TCV netto IVA ${contractYears} anni` : `TCV excl. VAT ${contractYears} years`, money(netContractValue, lang)]] : []),
+      [`${cashLabels.contractCash} (${effectiveBasis})`, money(grossContractValue, lang)],
       [it ? "Garanzia apparecchi" : "Luminaire warranty", warrantyLabel(project, lang)],
   ];
   y = doc.lastAutoTable.finalY + 9;
   // A partially spilled table previously left just the warranty row on an otherwise blank page.
   // Keep the heading and complete commercial table together, even for longer translations.
-  if (needsNewPdfPage(y, 8 + commercialRows.length * 4.8, 285, 4)) {
+  if (needsNewPdfPage(y, 10 + commercialRows.length * 5.2, 275, 3)) {
     doc.addPage();
     y = 20;
   }
@@ -286,21 +291,20 @@ export function generatePdf(row, version) {
     startY: y + 5, theme: "grid", head: [[it ? "Voce" : "Item", it ? "Valore" : "Value"]],
     body: commercialRows,
     pageBreak: "avoid", rowPageBreak: "avoid",
-    headStyles: tableHead, styles: { font: "helvetica", fontSize: 8, cellPadding: 1.0 },
+    headStyles: tableHead, styles: { font: "helvetica", fontSize: 7.4, cellPadding: 0.8 },
     ...alignedTable({ 0: "left", 1: "right" }),
   });
 
-  doc.addPage();
-  section(it ? "Soluzione e ambito preliminare" : "Preliminary Solution & Scope", 20);
+  y = beginSection(it ? "Soluzione e ambito preliminare" : "Preliminary Solution & Scope", doc.lastAutoTable.finalY + 9, 48);
   doc.setFont("helvetica", "normal"); doc.setFontSize(8.8); doc.setTextColor(...navy);
   write(["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "scope", {
     solution: solutionDescription(project, false, hybridUnits, lang),
   }) : it
     ? `La configurazione preliminare prevede ${solutionDescription(project, true, hybridUnits)}. La progettazione illuminotecnica definitiva resta soggetta a validazione in Planner.`
-    : `The preliminary configuration includes ${solutionDescription(project, false, hybridUnits)}. Final lighting design remains subject to validation in Planner.`, 14, 28, { maxWidth: 182 });
+    : `The preliminary configuration includes ${solutionDescription(project, false, hybridUnits)}. Final lighting design remains subject to validation in Planner.`, 14, y + 8, { maxWidth: 182 });
 
   proposalTable(doc, {
-    startY: 39, theme: "grid", head: [[it ? "Ambito" : "Scope", it ? "Configurazione preliminare" : "Preliminary configuration"]],
+    startY: y + 23, theme: "grid", head: [[it ? "Ambito" : "Scope", it ? "Configurazione preliminare" : "Preliminary configuration"]],
     body: [
       [it ? "Upgrade LED" : "LED upgrade", scope.led],
       ...(hybridUnits > 0 ? [["Hybrid Solar", `${number(hybridUnits, 0, lang)} ${luminaireUnit} · ${number(hybridInstalledPvKwp, 2, lang)} kWp · ${number(hybridGridOffsetKwh, 0, lang)} kWh/${annualUnit} ${it ? "offset rete" : lang === "es" ? "ahorro de red" : lang === "da" ? "netreduktion" : "grid offset"}`]] : []),
@@ -314,7 +318,7 @@ export function generatePdf(row, version) {
   });
 
   y = doc.lastAutoTable.finalY + 6;
-  section(it ? "Come si genera il beneficio annuo" : "Annual benefit bridge", y);
+  y = beginSection(it ? "Come si genera il beneficio annuo" : "Annual benefit bridge", y, 35);
   const feeBreakdown = annualServiceFeeBreakdown(calculated);
   const feeLabels = energyLabels(lang);
   const includedFeeRows = feeBreakdown && feeBreakdown.total <= annualFee + 0.000001
@@ -326,8 +330,8 @@ export function generatePdf(row, version) {
     [it ? "Risparmio energia" : "Energy saving", money(energySaving, lang)],
     ...(hybridBenefitEur > 0 ? [[it ? "di cui Hybrid Solar (già incluso)" : "of which Hybrid Solar (already included)", money(hybridBenefitEur, lang)]] : []),
     [it ? "Risparmio manutenzione" : "Maintenance saving", money(maintSaving, lang)],
-    [annualPaymentLabel, money(annualFee, lang)],
-    [summaryAnnualPaymentLabel, `(${money(grossAnnualCustomerPayment, lang)})`],
+    ...(differs(annualFee,grossAnnualCustomerPayment) ? [[annualPaymentLabel, money(annualFee, lang)]] : []),
+    [actualPaymentLabel, `(${money(grossAnnualCustomerPayment, lang)})`],
     ...includedFeeRows,
     [customerText(it ? "Beneficio netto annuo Comune" : "Municipality annual net benefit"), money(netBenefit, lang)],
   ];
@@ -411,12 +415,10 @@ export function generatePdf(row, version) {
     ? `Project ID ${lineage} resterà invariato in Intelligence, Planner e CRM, preservando Business Case, versioni e cronologia.`
     : `Project ID ${lineage} remains unchanged across Intelligence, Planner and CRM, preserving the Business Case, versions and history.`, 14, y + 18, { maxWidth: 182 });
 
-  y += 27;
-  y = beginSection(it ? "Condizioni e limitazioni" : "Terms & Limitations", y, 26);
-  doc.setFontSize(6.5); doc.setTextColor(...muted); doc.setFont("helvetica", "normal");
-  write(["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "disclaimer", { project }) : customerText(it
+  // Conditions are rendered after the final visual pages, never on a nearly empty intermediate page.
+  doc.__vimaluxProposalTerms = { title: local(it ? "Condizioni e limitazioni" : "Terms & Limitations"), text: ["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "disclaimer", { project }) : customerText(it
     ? "Questa proposta è indicativa, condivisibile con il cliente e non costituisce un'offerta finale vincolante. Un'offerta definitiva richiede autorizzazione commerciale VIMALUX. È basata sui dati disponibili e sulle voci economiche inserite nel Business Case alla data di emissione. Prezzi, quantità, installazione, logistica, imposte, finanziamento e prestazioni definitive saranno confermati nella proposta ufficiale generata da VIMALUX Planner. IVA esclusa salvo diversa indicazione."
-    : "This preliminary proposal may be shared with the client but is not a final binding quotation. A final offer requires VIMALUX commercial authorization. It is based on available data and the economic items entered in the Business Case at the issue date. Final prices, quantities, installation, logistics, taxes, financing and performance will be confirmed in the official proposal generated by VIMALUX Planner. VAT excluded unless otherwise stated."), 14, y + 5, { maxWidth: 182 });
+    : "This preliminary proposal may be shared with the client but is not a final binding quotation. A final offer requires VIMALUX commercial authorization. It is based on available data and the economic items entered in the Business Case at the issue date. Final prices, quantities, installation, logistics, taxes, financing and performance will be confirmed in the official proposal generated by VIMALUX Planner. VAT excluded unless otherwise stated.") };
 
   const pdfName = filename(code, version);
   doc.__vimaluxProposalProject = project;
