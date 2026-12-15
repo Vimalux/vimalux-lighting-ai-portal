@@ -1,3 +1,4 @@
+import { customerCashMetrics, customerCashLabels } from "./customerCashPresentation.js";
 import autoTable from "jspdf-autotable";
 import { buildYearOneCustomerValuePhases } from "./customerValuePhases.js";
 import { summarizeExistingDimming } from "./existingDimming.js";
@@ -192,6 +193,8 @@ export function repairCostEvolutionProposalPage(doc, project, calculated, pageNu
   const muted = options.muted || [71, 85, 105];
   const light = options.light || [248, 250, 252];
   const colors = { teal, navy, muted, light };
+  const cash = customerCashMetrics(calculated);
+  const cashLabels = customerCashLabels(lang);
 
   doc.setPage(pageNumber);
   doc.setFillColor(255, 255, 255);
@@ -243,8 +246,8 @@ export function repairCostEvolutionProposalPage(doc, project, calculated, pageNu
     body: [
       [customerText(it ? "Beneficio netto annuo Comune" : "Municipality annual net benefit"), reportMoney(calculated.customerAnnualNetBenefit, lang)],
       [it ? "Profilo dimmer esistente" : "Existing dimming profile", dimmingSummaryValue(project, calculated, lang)],
-      [it ? "Payback operativo (escl. finanziamento)" : "Operational payback (excl. financing)", calculated.payback == null ? "-" : `${reportNumber(calculated.payback, 1, lang)} ${it ? "anni" : "yrs"}`],
-      [calculated.dealType === "cash" ? (it ? "Investimento iniziale" : "Initial investment") : (it ? "CAPEX progetto / investimento finanziato" : "Project CAPEX / financed investment"), reportMoney(calculated.totalCapex, lang)],
+      [cash.cash ? cashLabels.payback : `${it ? "Payback operativo (escl. finanziamento)" : "Operational payback (excl. financing)"} (${cashLabels.net})`, cash.payback == null ? "-" : `${reportNumber(cash.payback, 1, lang)} ${it ? "anni" : "yrs"}`],
+      [cash.cash ? cashLabels.initial : `${it ? "CAPEX progetto / investimento finanziato" : "Project CAPEX / financed investment"} (${cashLabels.net})`, reportMoney(cash.cash ? cash.initialInvestment : calculated.totalCapex, lang)],
     ],
     headStyles: { fillColor: teal },
     alternateRowStyles: { fillColor: light },

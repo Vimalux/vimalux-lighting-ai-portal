@@ -1,10 +1,11 @@
+import { customerCashMetrics, customerCashLabels, customerCashBasis } from "./customerCashPresentation.js";
 import { appendCustomerEnergyPage } from "./customerEnergyPdf.js";
 import autoTable from "jspdf-autotable";
 import { calculateBusinessCase } from "./calculations.js";
 import { applyWarrantyPricing } from "./warranty.js";
 import { repairCostEvolutionProposalPage } from "./proposalCostEvolutionPage.js";
 import { transformProposalCustomerText } from "./proposalCustomerVatText.js";
-import { alignedTable, reportMoney, reportNumber } from "./reportPresentation.js";
+import { alignedTable, pdfSafeText, reportMoney, reportNumber } from "./reportPresentation.js";
 import { contractReportResult } from "./contractReportHorizon.js";
 import { customerAnalysisResult } from "./vat.js";
 import { getActiveBusinessCaseResult, getLiveBusinessCaseResult } from "./liveBusinessCaseResult.js";
@@ -134,6 +135,8 @@ function appendCashFlowPage(doc, project, calculated, options = {}) {
   const cashTableRows = reconciledProposalCashFlowRows(calculated);
   const normalizedDealType = String(calculated.dealType || "").toLowerCase();
   const isCashDeal = normalizedDealType === "cash";
+  const cashMetrics = customerCashMetrics(calculated);
+  const cashLabels = customerCashLabels(lang);
   const isLaaS = normalizedDealType === "noleggio_operativo";
   const isFinance = normalizedDealType === "finance";
 
@@ -153,13 +156,15 @@ function appendCashFlowPage(doc, project, calculated, options = {}) {
       : "Direct-purchase scenario: the municipality funds the initial CAPEX. The table shows investment recovery and cumulative benefit year by year."),
     14, 28, { maxWidth: 182 });
 
-    const breakEven = calculated.payback == null
-      ? "-"
-      : `${reportNumber(calculated.payback, 1, lang)} ${it ? "anni" : "years"}`;
-    summaryCard(doc, 14, 38, 55, it ? "Investimento iniziale" : "Initial investment", reportMoney(calculated.totalCapex, lang), colors);
+    // Break-even is the first non-negative cumulative cash balance, not simple payback.
+    const breakEvenYear = cashTableRows.find(row => row.year > 0 && row.cumulative >= 0)?.year ?? null;
+    const breakEven = breakEvenYear == null ? "-" : `${cashLabels.year} ${breakEvenYear}`;
+    summaryCard(doc, 14, 38, 55, cashLabels.initial, reportMoney(cashMetrics.initialInvestment, lang), colors);
     summaryCard(doc, 77.5, 38, 55, it ? "Beneficio netto anno 1" : "Year-1 net benefit", reportMoney(calculated.customerAnnualNetBenefit, lang), colors);
-    summaryCard(doc, 141, 38, 55, it ? "Break-even" : "Break-even", breakEven, colors);
-    tableStartY = 76;
+    summaryCard(doc, 141, 38, 55, cashLabels.breakEven, breakEven, colors);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...muted);
+    doc.text(pdfSafeText(customerCashBasis(project, calculated)), 14, 62, { maxWidth: 182 });
+    tableStartY = 82;
   } else {
     doc.text(customerText(it
       ? "Il grafico mostra il cash flow cumulativo del Comune. I pagamenti includono l'IVA non recuperabile secondo le impostazioni cliente; i risparmi restano sulla base economica configurata nel Business Case."
