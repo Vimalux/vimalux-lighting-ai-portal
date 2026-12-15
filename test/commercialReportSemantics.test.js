@@ -1,3 +1,4 @@
+import { customerCashLabels } from "../src/customerCashPresentation.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,7 +12,10 @@ const vatLabels = fs.readFileSync(new URL("../src/vatCopy.js", import.meta.url),
 test("LaaS proposal uses all-inclusive payment semantics and non-indexed TCV wording", () => {
   assert.match(proposal, /Canone annuale LaaS \/ Noleggio tutto incluso/);
   assert.match(proposal, /Canone mensile LaaS \/ Noleggio tutto incluso/);
-  assert.match(proposal, /Canone annuale LaaS \/ Noleggio tutto incluso - lordo IVA/);
+  assert.match(proposal, /isLaaS \? cashLabels\.annualLaaS/);
+  assert.match(proposal, /cashLabels\.monthlyLaaS/);
+  assert.equal(customerCashLabels("it").annualLaaS, "Canone annuale LaaS / Noleggio tutto incluso");
+  assert.match(proposal, /customerCashBasis\(project, calculated\)/);
   assert.match(proposal, /Calcolo beneficio netto/);
   assert.match(proposal, /OPEX servizi \/ mese \(incluso nel canone\)/);
   assert.doesNotMatch(proposal, /TCV \$\{contractYears\} anni, indicizzato/);
