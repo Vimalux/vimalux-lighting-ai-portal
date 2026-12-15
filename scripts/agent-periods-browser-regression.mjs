@@ -157,6 +157,15 @@ try {
     assert.ok(pdf.includes("CLO: "),"Missing CLO legend in PDF");
     assert.ok(pdf.includes("LED: "),"Missing LED legend in PDF");
     assert.ok(pdf.includes("Riduzione energetica"),"Missing energy reduction KPI in PDF");
+    if(download.suggestedFilename().startsWith("VIMALUX_PRE_")) {
+      assert.ok(pdf.includes("Condizioni e limitazioni"),"Missing contractual terms");
+      assert.ok(pdf.indexOf("Condizioni e limitazioni") > pdf.indexOf("Cash flow annuale cliente"),"Terms must follow cash flow");
+      assert.ok(!pdf.includes("Beneficio Hybrid"),"Inactive Hybrid KPI must be hidden");
+      assert.ok(!pdf.includes("Rata CAPEX lorda IVA"),"Misleading gross VAT label");
+      assert.ok(!pdf.includes("(-0 "),"Negative zero");
+    } else {
+      assert.ok(pdf.includes("Confronto a prezzi costanti"),"Study chart must use constant year-one prices");
+    }
 
   };
   await verifyPdf(page.getByRole("button",{name:"Scarica studio preliminare (PDF)",exact:true}),/^VIMALUX_BC-REGRESSION\.pdf$/);
