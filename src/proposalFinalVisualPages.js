@@ -156,6 +156,7 @@ function appendCashFlowPage(doc, project, calculated, options = {}) {
       : "Direct-purchase scenario: the municipality funds the initial CAPEX. The table shows investment recovery and cumulative benefit year by year."),
     14, 28, { maxWidth: 182 });
 
+    // Break-even is the first non-negative cumulative cash balance, not simple payback.
     const breakEvenYear = cashTableRows.find(row => row.year > 0 && row.cumulative >= 0)?.year ?? null;
     const breakEven = breakEvenYear == null ? "-" : `${cashLabels.year} ${breakEvenYear}`;
     summaryCard(doc, 14, 38, 55, cashLabels.initial, reportMoney(cashMetrics.initialInvestment, lang), colors);
