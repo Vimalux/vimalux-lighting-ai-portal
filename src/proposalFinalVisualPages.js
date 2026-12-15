@@ -5,7 +5,7 @@ import { calculateBusinessCase } from "./calculations.js";
 import { applyWarrantyPricing } from "./warranty.js";
 import { repairCostEvolutionProposalPage } from "./proposalCostEvolutionPage.js";
 import { transformProposalCustomerText } from "./proposalCustomerVatText.js";
-import { alignedTable, reportMoney, reportNumber } from "./reportPresentation.js";
+import { alignedTable, pdfSafeText, reportMoney, reportNumber } from "./reportPresentation.js";
 import { contractReportResult } from "./contractReportHorizon.js";
 import { customerAnalysisResult } from "./vat.js";
 import { getActiveBusinessCaseResult, getLiveBusinessCaseResult } from "./liveBusinessCaseResult.js";
