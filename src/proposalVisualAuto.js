@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import { appendCapexProposalPage } from "./capexProposalPage.js";
 import { appendFinalProposalVisualPages } from "./proposalFinalVisualPages.js";
 import { appendHybridProposalPage } from "./hybridProposalPage.js";
+import { needsNewPdfPage, pdfSafeText } from "./reportPresentation.js";
 import { readRuntimeProjects } from "./runtimeProjectStore.js";
 
 function businessCaseCodeFromFilename(filename) {
@@ -59,6 +60,29 @@ function redrawFourPageFooters(doc, project, filename) {
   }
 }
 
+export function appendProposalTerms(doc) {
+  const terms = doc.__vimaluxProposalTerms;
+  if (!terms?.text) return;
+  doc.setPage(doc.getNumberOfPages());
+  let y = Math.max(doc.lastAutoTable?.finalY || 18, doc.__vimaluxLastContentY || 0) + 10;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  const lines = doc.splitTextToSize(pdfSafeText(terms.text), 182);
+  const height = lines.length * doc.getLineHeight() / doc.internal.scaleFactor;
+  if (needsNewPdfPage(y, 8 + height)) {
+    doc.addPage();
+    y = 20;
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.setTextColor(15, 118, 110);
+  doc.text(pdfSafeText(terms.title), 14, y);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(lines, 14, y + 6);
+}
+
 function downloadPdf(doc, filename) {
   const blob = doc.output("blob");
   const url = URL.createObjectURL(blob);
@@ -93,6 +117,7 @@ if (!jsPDF.API.__vimaluxPreliminaryVisualsInstalled) {
       appendCapexProposalPage(this, project, visualOptions);
       const calculated = appendFinalProposalVisualPages(this, project, visualOptions);
       appendHybridProposalPage(this, project, calculated, visualOptions);
+      appendProposalTerms(this);
       redrawFourPageFooters(this, project, filename);
     }
     return downloadPdf(this, filename);
