@@ -129,6 +129,13 @@ try {
   const calculated=calculateBusinessCase(row.intelligence_data,{publish:false});
   assert.ok(calculated.existingDimmingSavingKwh>0);
   const energyText=await energy.innerText();
+  await energy.locator(".energy-chart-legend").waitFor();
+  for(const key of ["existing","residual","led","clo","adaptive"]){
+    assert.ok(await energy.locator('[data-energy-legend="'+key+'"]').isVisible(),key+" missing in legend");
+  }
+  assert.equal(await energy.locator(".kpis .kpi").count(),4);
+  assert.ok((await energy.locator(".kpis").innerText()).includes("Riduzione energetica"));
+
   const labels=["Consumo nominale esistente","Dimmerazione esistente (già acquisita)","Consumo attuale di riferimento","Risparmio LED incrementale","Risparmio CLO","Risparmio Adaptive Dimming"];
   for(const label of labels)assert.ok(energyText.includes(label),label+" absent from customer report");
   const actualRows=await energy.locator("tbody tr").allTextContents();
@@ -146,6 +153,11 @@ try {
     assert.ok(pdf.includes("Analisi dei consumi energetici"),"Missing customer energy PDF page");
     assert.ok(pdf.includes("Consumo attuale di riferimento"),"Missing actual baseline in PDF");
     assert.ok(pdf.includes("Risparmio Adaptive Dimming"),"Missing Adaptive Dimming breakdown in PDF");
+    assert.ok(pdf.includes("Adaptive Dimming: "),"Missing visible technology legend in PDF");
+    assert.ok(pdf.includes("CLO: "),"Missing CLO legend in PDF");
+    assert.ok(pdf.includes("LED: "),"Missing LED legend in PDF");
+    assert.ok(pdf.includes("Riduzione energetica"),"Missing energy reduction KPI in PDF");
+
   };
   await verifyPdf(page.getByRole("button",{name:"Scarica studio preliminare (PDF)",exact:true}),/^VIMALUX_BC-REGRESSION\.pdf$/);
   await verifyPdf(page.locator("#generatePreliminaryProposalBtn"),/^VIMALUX_PRE_BC-REGRESSION_v1\.pdf$/);
