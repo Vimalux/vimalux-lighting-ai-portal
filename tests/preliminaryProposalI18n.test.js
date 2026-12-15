@@ -1,3 +1,4 @@
+import { customerCashLabels } from "../src/customerCashPresentation.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -11,7 +12,12 @@ const panel = readFileSync(new URL("../src/CommercialApprovalPanel.jsx", import.
 
 test("Spanish and Danish preliminary proposal PDF cover every existing static bilingual customer label", () => {
   const englishLabels = [...generator.matchAll(/it \? "[^"]*" : "([^"]*)"/g)].map((match) => match[1]);
-  assert.ok(englishLabels.length >= 70, "checks all existing proposal sections and table labels");
+  const sharedLabels = Object.keys(customerCashLabels("en"));
+  assert.ok(englishLabels.length + sharedLabels.length >= 70, "checks existing proposal sections and shared cash labels");
+  for (const locale of ["it", "en", "es", "da"]) {
+    assert.deepEqual(Object.keys(customerCashLabels(locale)), sharedLabels);
+    for (const key of sharedLabels) assert.ok(customerCashLabels(locale)[key], `${locale}: ${key}`);
+  }
   for (const locale of ["es", "da"]) {
     assert.deepEqual(preliminaryProposalMissing(locale, englishLabels), [], `Missing ${locale} proposal labels`);
   }
