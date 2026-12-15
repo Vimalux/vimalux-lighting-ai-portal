@@ -143,13 +143,13 @@ export function generatePdf(row, version) {
   const isFinanced = isLaaS || isFinance;
   const upfrontCustomerInvestment = cashMetrics.initialInvestment;
   const projectCapexLabel = isFinanced
-    ? `${it ? "CAPEX progetto / investimento finanziato" : "Project CAPEX / financed investment"} (${cashLabels.net})`
+    ? `${preliminaryProposalT(lang, it ? "CAPEX progetto / investimento finanziato" : "Project CAPEX / financed investment")} (${cashLabels.net})`
     : cashLabels.initial;
   const annualPaymentLabel = isLaaS
     ? (it ? "Canone annuale LaaS / Noleggio tutto incluso - netto IVA" : "Annual all-inclusive LaaS / lease payment - excl. VAT")
     : isFinance
-      ? `${it ? "Pagamento annuale totale cliente" : "Total annual customer payment"} (${cashLabels.net})`
-      : `${it ? "OPEX annuale Smart / CMS" : "Annual Smart / CMS OPEX"} (${cashLabels.net})`;
+      ? `${preliminaryProposalT(lang, it ? "Pagamento annuale totale cliente" : "Total annual customer payment")} (${cashLabels.net})`
+      : `${preliminaryProposalT(lang, it ? "OPEX annuale Smart / CMS" : "Annual Smart / CMS OPEX")} (${cashLabels.net})`;
   const monthlyCustomerPayment = Math.max(0, Number(calculated.monthlyPayment) || annualFee / 12);
   const grossMonthlyCustomerPayment = cashMetrics.annualPayment / 12;
   const grossAnnualCustomerPayment = cashMetrics.annualPayment;
@@ -224,7 +224,7 @@ export function generatePdf(row, version) {
 
   proposalTable(doc, {
     startY: doc.lastAutoTable.finalY + 8, theme: "grid",
-    head: [[customerText(it ? "Beneficio netto annuo Comune" : "Municipality annual net benefit"), it ? "Riduzione energia" : "Energy reduction", it ? "Riduzione CO2" : "CO2 reduction", isFinanced ? `${it ? "Payback operativo (escl. finanziamento)" : "Operational payback (excl. financing)"} (${cashLabels.net})` : cashLabels.payback, customerText(it ? `VAN beneficio Comune (${analysisYears} anni)` : `Municipality-benefit NPV (${analysisYears} years)`) ]],
+    head: [[customerText(it ? "Beneficio netto annuo Comune" : "Municipality annual net benefit"), it ? "Riduzione energia" : "Energy reduction", it ? "Riduzione CO2" : "CO2 reduction", isFinanced ? `${preliminaryProposalT(lang, it ? "Payback operativo (escl. finanziamento)" : "Operational payback (excl. financing)")} (${cashLabels.net})` : cashLabels.payback, customerText(it ? `VAN beneficio Comune (${analysisYears} anni)` : `Municipality-benefit NPV (${analysisYears} years)`) ]],
     body: [[money(netBenefit, lang), `${number(calculated.energyReductionPercent ?? result.energyReductionPct, 1, lang)}%`, `${number((Number(calculated.co2ReductionKg) || 0) / 1000 || result.co2ReductionTons, 1, lang)} t/${annualUnit}`, cashMetrics.payback == null ? "-" : `${number(cashMetrics.payback, 1, lang)} ${yearUnit}`, money(calculated.customerCashNpv ?? result.npv, lang)]],
     headStyles: tableHead, styles: { font: "helvetica", fontSize: 7.1, cellPadding: 2 },
     ...alignedTable({ 0: "right", 1: "right", 2: "right", 3: "right", 4: "right" }),
@@ -259,13 +259,13 @@ export function generatePdf(row, version) {
       [summaryAnnualPaymentLabel, money(grossAnnualCustomerPayment, lang)],
       ...(isLaaS ? [
         [it ? "Canone mensile LaaS / Noleggio tutto incluso - netto IVA" : "Monthly all-inclusive LaaS / lease payment - excl. VAT", money(monthlyCustomerPayment, lang)],
-        [it ? "Canone mensile lordo cliente" : "Gross monthly customer payment", money(grossMonthlyCustomerPayment, lang)],
+        [cashLabels.monthlyPayment, money(grossMonthlyCustomerPayment, lang)],
         [it ? "OPEX servizi / mese (incluso nel canone)" : "Service OPEX / month (included in payment)", money(monthlyServiceOpex, lang)],
       ] : isFinance ? [
         [it ? "Rata mensile finanziamento CAPEX" : "Monthly CAPEX financing payment", money(monthlyFinancingPayment, lang)],
         [it ? "OPEX servizi / mese" : "Service OPEX / month", money(monthlyServiceOpex, lang)],
         [it ? "Pagamento mensile totale cliente" : "Total monthly customer payment", money(monthlyCustomerPayment, lang)],
-        [it ? "Pagamento mensile lordo cliente" : "Gross monthly customer payment", money(grossMonthlyCustomerPayment, lang)],
+        [cashLabels.monthlyPayment, money(grossMonthlyCustomerPayment, lang)],
       ] : []),
       [it ? "Durata CMS" : "CMS service term", `${contractYears} ${yearUnit}`],
       ...(project.solution?.powerAidEnabled ? [[it ? "Durata Adaptive Dimming" : "Adaptive Dimming service term", `${powerAidYears} ${yearUnit}`]] : []),
@@ -354,7 +354,7 @@ export function generatePdf(row, version) {
   }
 
   y = doc.lastAutoTable.finalY + (isFinanced ? 9 : 6);
-  y = beginSection(`${it ? "Composizione dell'investimento" : "Investment composition"} (${cashLabels.net})`, y, 22);
+  y = beginSection(`${preliminaryProposalT(lang, it ? "Composizione dell'investimento" : "Investment composition")} (${cashLabels.net})`, y, 22);
   proposalTable(doc, {
     startY: y + 4,
     theme: "grid",
