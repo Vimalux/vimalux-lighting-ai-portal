@@ -6,8 +6,8 @@ export function energySummaryText(result, lang) {
   const m = energyBreakdown(result), l = energyLabels(lang);
   if (!m.available) return "";
   const number = (v) => reportNumber(v, 0, lang);
-  return [l.currentShort + ": " + number(m.baseline), l.finalShort + ": " + number(m.final),
-    l.savedShort + ": " + number(m.total) + " " + l.unit].join(" | ");
+  return [l.currentShort + ": " + number(m.baseline) + " " + l.unit, (m.hybrid > 0 ? l.gridResidual : l.finalShort) + ": " + number(m.final) + " " + l.unit,
+    (m.hybrid > 0 ? l.gridTotal : l.savedShort) + ": " + number(m.total) + " " + l.unit].join(" | ");
 }
 
 export function appendCustomerEnergyPage(doc, project, result) {
@@ -47,7 +47,7 @@ export function appendCustomerEnergyPage(doc, project, result) {
     text(number(bar.value), 196, y + 6, { align: "right" });
   });
   const price = Number(project.assumptions?.energyPrice);
-  const hasPrice = Number.isFinite(price) && price >= 0;
+  const hasPrice = project.assumptions?.energyPrice !== null && project.assumptions?.energyPrice !== undefined && project.assumptions?.energyPrice !== "" && Number.isFinite(price) && price >= 0;
   const currency = project.project?.currency || "EUR";
   const money = (v) => new Intl.NumberFormat({ it: "it-IT", en: "en-GB", es: "es-ES", da: "da-DK" }[lang] || "en-GB",
     { style: "currency", currency, maximumFractionDigits: 0 }).format(v).replace(/\\u00a0|\\u202f/g, " ");
@@ -68,9 +68,18 @@ export function appendCustomerEnergyPage(doc, project, result) {
       if (data.section !== "body") return;
       const row = m.rows[data.row.index];
       if (["baseline", "residual", "gridResidual", "total", "gridTotal"].includes(row.key)) data.cell.styles.fontStyle = "bold";
-      if (data.column.index === 0 && energyColors[row.key] && row.saving && !row.total) {
-        data.cell.styles.fillColor = energyColors[row.key].map(v => Math.round(v * .22 + 255 * .78));
+      const colorKey = row.key === "gridResidual" ? "residual" : row.key;
+      if (data.column.index === 0 && energyColors[colorKey] && !row.total) {
+        data.cell.styles.cellPadding = { left: 6, right: 1.8, top: 1.8, bottom: 1.8 };
       }
+    },
+    didDrawCell(data) {
+      if (data.section !== "body" || data.column.index !== 0) return;
+      const row = m.rows[data.row.index];
+      const colorKey = row.key === "gridResidual" ? "residual" : row.key;
+      if (!energyColors[colorKey] || row.total) return;
+      doc.setFillColor(...energyColors[colorKey]);
+      doc.rect(data.cell.x + 1.8, data.cell.y + (data.cell.height - 2.5) / 2, 2.5, 2.5, "F");
     },
   });
   const notes = [l.note, ...(m.hybrid > 0 ? [l.hybridNote] : []),
