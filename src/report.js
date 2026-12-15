@@ -1,3 +1,4 @@
+import { buildYearOneCustomerValuePhases } from "./customerValuePhases.js";
 import { customerCashMetrics, customerCashLabels, customerCashBasis } from "./customerCashPresentation.js";
 import { appendCustomerEnergyPage, energySummaryText } from "./customerEnergyPdf.js";
 
@@ -67,15 +68,13 @@ export function generateCustomerPdf(project, result, options = {}) {
     const parts = (row, fullSmart = false) => fullSmart
       ? [{ value: Math.max(0, row.currentOperatingCost - row.fullSmartBenefit), color: [79, 183, 185] }, { value: row.fullSmartOpex, color: [245, 158, 11] }, { value: row.investmentPayment, color: [148, 163, 184] }, { value: row.fullSmartNetBenefit, color: [22, 163, 74] }]
       : [{ value: row.futureOperatingCost, color: [79, 183, 185] }, { value: row.servicePayment, color: [245, 158, 11] }, { value: row.investmentPayment, color: [148, 163, 184] }, { value: row.customerSaving, color: [22, 163, 74] }];
-    const financingChanges = result.financingPeriod < result.analysisPeriod && chartRows[result.financingPeriod - 1]?.investmentPayment !== chartRows[result.financingPeriod]?.investmentPayment;
-    const phaseStarts = [...new Set([1, financingChanges ? result.financingPeriod + 1 : null, result.serviceAgreementPeriod + 1].filter((year) => year && year <= result.analysisPeriod))].sort((a, b) => a - b);
-    const phases = phaseStarts.map((start, index) => ({ start, end: (phaseStarts[index + 1] || result.analysisPeriod + 1) - 1, row: chartRows[start - 1], smart: start <= result.serviceAgreementPeriod }));
+    const { phases } = buildYearOneCustomerValuePhases(result);
     const top = 36, chartHeight = 68, currentX = 18, currentWidth = 30, timelineX = 58, timelineWidth = 134;
     section(reportT("chartTitle", result.analysisPeriod), 18);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(71, 85, 105);
-    doc.text(pdfT(it ? "La larghezza di ogni fase corrisponde alla sua durata. La linea superiore rappresenta il costo annuo attuale." : "Each phase width reflects its duration. The upper line represents the current annual cost."), 18, 24);
+    doc.text(pdfT(it ? "Confronto a prezzi costanti dell'anno 1. La larghezza di ogni fase corrisponde alla sua durata." : "Phase comparison at constant year-1 prices. Each phase width reflects its duration."), 18, 24);
     const drawStack = (row, bx, width) => {
       let bottom = top + chartHeight;
       const segment = (value, color) => {
@@ -99,13 +98,13 @@ export function generateCustomerPdf(project, result, options = {}) {
     phases.forEach((phase) => {
       const duration = phase.end - phase.start + 1;
       const width = timelineWidth * duration / result.analysisPeriod;
-      drawStack(phase.row, phaseX, width);
+      drawStack(phase.display, phaseX, width);
       doc.setDrawColor(255, 255, 255); doc.line(phaseX + width, top, phaseX + width, top + chartHeight);
       doc.setTextColor(15, 23, 42); doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); doc.text(`${pdfT(it ? "Anni" : "Years")} ${phase.start}-${phase.end}`, phaseX + width / 2, top + chartHeight + 6, { align: "center" });
       doc.setFont("helvetica", "normal"); doc.setFontSize(5.5); doc.setTextColor(71, 85, 105);
-      const phaseLabel = phase.row.investmentPayment > 0 ? (pdfT(it ? "Finanziamento + Smart" : "Financing + Smart")) : phase.smart ? (pdfT(it ? "Smart senza finanziamento" : "Smart without financing")) : (pdfT(it ? "Dopo il contratto Smart" : "After the Smart contract"));
+      const phaseLabel = phase.row.investmentPayment > 0 ? (pdfT(it ? "Finanziamento + Smart" : "Financing + Smart")) : phase.display.cmsActive ? (pdfT(it ? "Smart senza finanziamento" : "Smart without financing")) : (pdfT(it ? "Dopo il contratto Smart" : "After the Smart contract"));
       doc.text(phaseLabel, phaseX + width / 2, top + chartHeight + 11, { align: "center", maxWidth: width - 3 });
-      doc.setFont("helvetica", "bold"); doc.setTextColor(15, 23, 42); doc.text(`${money(phase.row.customerSaving)} / ${pdfT(it ? "anno" : "year")}`, phaseX + width / 2, top + chartHeight + 17, { align: "center", maxWidth: width - 3 });
+      doc.setFont("helvetica", "bold"); doc.setTextColor(15, 23, 42); doc.text(`${money(phase.display.customerSaving)} / ${pdfT(it ? "anno" : "year")}`, phaseX + width / 2, top + chartHeight + 17, { align: "center", maxWidth: width - 3 });
       phaseX += width;
     });
     doc.setFont("helvetica", "bold"); doc.setFontSize(7); doc.setTextColor(15, 23, 42); doc.text(pdfT(it ? "Situazione attuale" : "Current situation"), currentX + currentWidth / 2, top + chartHeight + 7, { align: "center" });
