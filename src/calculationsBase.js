@@ -1,5 +1,6 @@
 import { valueFinanceReceivables } from "./financeReceivables.js";
 import { calculateAdditionalCosts } from "./additionalCosts.js";
+import { effectiveGroupUnitPrice } from "./productPriceGuard.js";
 
 export const numberValue = (value) => {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
@@ -43,7 +44,7 @@ export function calculateBusinessCase(project) {
     const configuredLedWattage = positive(g.projectLedWattage) || positive(product.wattage);
     const proposedLedKwh = quantity * configuredLedWattage * positive(a.operatingHours) / 1000;
     const groupLed = upgradeSelected ? proposedLedKwh : groupBaseline;
-    const sale = g.projectLedPrice == null ? positive(product.salesPrice) : positive(g.projectLedPrice);
+    const sale = effectiveGroupUnitPrice(g, product);
     totalQuantity += quantity;
     if (upgradeSelected) {
       upgradedQuantity += quantity;
