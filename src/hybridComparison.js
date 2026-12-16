@@ -6,31 +6,91 @@ const number = (value) => {
 };
 const positive = (value) => Math.max(0, number(value));
 
-export function hybridComparisonGroups(project = {}) {
+const productName = (product) => product?.model || product?.name || product?.id || "—";
+const sameCategory = (a, b) => String(a?.productCategory || "OTHER") === String(b?.productCategory || "OTHER");
+
+export function eligibleComparisonGroups(project = {}) {
   const products = new Map((project.catalogue?.led || []).map((product) => [product.id, product]));
   return (project.groups || [])
-    .filter((group) => group?.upgradeSelected !== false && positive(group?.quantity) > 0 && products.get(group?.proposedProductId)?.hybrid)
-    .map((group) => ({ group, hybridProduct: products.get(group.proposedProductId) }));
+    .filter((group) => group?.upgradeSelected !== false && positive(group?.quantity) > 0 && products.has(group?.proposedProductId))
+    .map((group) => ({ group, selectedProduct: products.get(group.proposedProductId) }));
 }
 
-export function standardAlternatives(project = {}, hybridProduct = {}) {
+// Retained for existing callers: the products currently assigned as Hybrid in the live Business Case.
+export function hybridComparisonGroups(project = {}) {
+  return eligibleComparisonGroups(project)
+    .filter(({ selectedProduct }) => Boolean(selectedProduct?.hybrid))
+    .map(({ group, selectedProduct }) => ({ group, hybridProduct: selectedProduct }));
+}
+
+export function standardAlternatives(project = {}, referenceProduct = {}) {
   return (project.catalogue?.led || [])
     .filter((product) =>
-      product?.active !== false && !product?.hybrid &&
-      product?.productCategory === hybridProduct?.productCategory &&
+      product?.active !== false && !product?.hybrid && sameCategory(product, referenceProduct) &&
       positive(product?.salesPrice) > 0
     )
-    .sort((a, b) => Math.abs(positive(a.wattage) - positive(hybridProduct.wattage)) - Math.abs(positive(b.wattage) - positive(hybridProduct.wattage))
-      || String(a.model || a.name || "").localeCompare(String(b.model || b.name || "")));
+    .sort((a, b) => Math.abs(positive(a.wattage) - positive(referenceProduct.wattage)) - Math.abs(positive(b.wattage) - positive(referenceProduct.wattage))
+      || productName(a).localeCompare(productName(b)));
 }
 
-function incrementalNpv(capexPremium, annualGridSavingEUR, annualExtraMaintenanceEUR, project, options, years) {
+export function hybridAlternatives(project = {}, referenceProduct = {}) {
+  return (project.catalogue?.led || [])
+    .filter((product) =>
+      product?.active !== false && Boolean(product?.hybrid) && sameCategory(product, referenceProduct) &&
+      positive(product?.salesPrice) > 0
+    )
+    .sort((a, b) => Math.abs(positive(a.wattage) - positive(referenceProduct.wattage)) - Math.abs(positive(b.wattage) - positive(referenceProduct.wattage))
+      || productName(a).localeCompare(productName(b)));
+}
+
+// Builds A/B selection rows without changing the product currently assigned to any group.
+// A = standard grid LED. B = Hybrid where chosen, otherwise exactly the same grid LED as A.
+export function hybridComparisonSelectionRows(project = {}) {
+  const options = project.hybridComparison || {};
+  const alternativeIds = options.alternativeProductIds || {};
+  const hybridIds = options.hybridProductIds || {};
+  const byId = new Map((project.catalogue?.led || []).map((product) => [product.id, product]));
+  return eligibleComparisonGroups(project).map(({ group, selectedProduct }) => {
+    const baseHybrid = Boolean(selectedProduct.hybrid);
+    const standardProduct = baseHybrid
+      ? byId.get(alternativeIds[group.id]) || null
+      : selectedProduct;
+    const hybridProduct = baseHybrid
+      ? selectedProduct
+      : byId.get(hybridIds[group.id]) || selectedProduct;
+    const hybridSelected = Boolean(hybridProduct?.hybrid);
+    const priceOverride = group.projectLedPrice == null ? null : positive(group.projectLedPrice);
+    const standardPrice = baseHybrid ? positive(standardProduct?.salesPrice) : priceOverride ?? positive(standardProduct?.salesPrice);
+    const hybridPrice = baseHybrid ? priceOverride ?? positive(hybridProduct?.salesPrice)
+      : hybridSelected ? positive(hybridProduct?.salesPrice) : standardPrice;
+    return {
+      group,
+      groupId: group.id,
+      name: group.name || group.id,
+      quantity: positive(group.quantity),
+      baseHybrid,
+      selectedProduct,
+      standardProduct,
+      hybridProduct,
+      standardProductId: standardProduct?.id || "",
+      hybridProductId: hybridProduct?.id || "",
+      standardProductName: productName(standardProduct),
+      hybridProductName: productName(hybridProduct),
+      hybridSelected,
+      standardPrice,
+      hybridPrice,
+      projectWattage: positive(group.projectLedWattage) || positive(selectedProduct.wattage),
+      upfrontPremium: positive(group.quantity) * (hybridPrice - standardPrice),
+    };
+  });
+}
+
+function incrementalNpv(capexPremium, annualGridSavingEUR, annualExtraMaintenanceEUR, project, options, years, hybridCount) {
   const discount = number(project.assumptions?.discountRate) / 100;
   const energyEscalation = number(project.assumptions?.energyEscalation) / 100;
   const maintenanceEscalation = number(project.assumptions?.opexEscalation) / 100;
   const replacementYear = Math.floor(positive(options.batteryReplacementYear));
   const replacementCostPerUnit = positive(options.batteryReplacementCostPerUnit);
-  const hybridCount = hybridComparisonGroups(project).reduce((sum, { group }) => sum + positive(group.quantity), 0);
   let npv = -capexPremium;
   const rows = [];
   let cumulative = -capexPremium;
@@ -47,86 +107,87 @@ function incrementalNpv(capexPremium, annualGridSavingEUR, annualExtraMaintenanc
 }
 
 export function compareHybridSolutions(project = {}) {
-  const hybridGroups = hybridComparisonGroups(project);
-  if (!hybridGroups.length) return { enabled: false, ready: false, issues: [], warnings: [] };
+  const rows = hybridComparisonSelectionRows(project);
+  if (!rows.length) return { enabled: false, ready: false, issues: [], warnings: [], rows: [] };
   const options = project.hybridComparison || {};
-  const alternativeIds = options.alternativeProductIds || {};
-  const products = new Map((project.catalogue?.led || []).map((item) => [item.id, item]));
   const issues = [];
   const warnings = [];
-  const rows = [];
+  const hybridCount = rows.filter((row) => row.hybridSelected).reduce((sum, row) => sum + row.quantity, 0);
 
-  for (const { group, hybridProduct } of hybridGroups) {
-    const alternative = products.get(alternativeIds[group.id]);
-    if (!alternative) {
-      issues.push(`Selezionare un apparecchio Smart LED di rete per il gruppo "${group.name || group.id}".`);
+  for (const row of rows) {
+    if (!row.standardProduct) {
+      issues.push(`Selezionare un apparecchio Smart LED di rete per il gruppo "${row.name}".`);
       continue;
     }
-    const compatible = standardAlternatives(project, hybridProduct).some((item) => item.id === alternative.id);
-    if (!compatible) {
-      issues.push(`Il prodotto alternativo del gruppo "${group.name || group.id}" non è un LED di rete compatibile e attivo.`);
+    if (!row.standardProductId || row.standardProduct.hybrid ||
+        !sameCategory(row.standardProduct, row.selectedProduct) ||
+        (row.baseHybrid && !standardAlternatives(project, row.selectedProduct).some((item) => item.id === row.standardProductId))) {
+      issues.push(`Il prodotto LED di rete per "${row.name}" non è compatibile o attivo.`);
       continue;
     }
-    const hybridPrice = group.projectLedPrice == null ? positive(hybridProduct.salesPrice) : positive(group.projectLedPrice);
-    const standardPrice = positive(alternative.salesPrice);
-    if (!(hybridPrice > 0 && standardPrice > 0)) {
-      issues.push(`Prezzo unitario mancante per il gruppo "${group.name || group.id}".`);
+    if (!row.hybridProduct || !sameCategory(row.hybridProduct, row.selectedProduct) ||
+        (!row.baseHybrid && row.hybridSelected &&
+          !hybridAlternatives(project, row.selectedProduct).some((item) => item.id === row.hybridProductId))) {
+      issues.push(`Il prodotto Hybrid scelto per "${row.name}" non è compatibile o attivo.`);
       continue;
     }
-    if (positive(alternative.wattage) !== positive(hybridProduct.wattage)) {
-      warnings.push(`Potenza nominale differente per "${group.name || group.id}" (${alternative.wattage} W rete / ${hybridProduct.wattage} W ibrido). Confermare la stessa fotometria e potenza di progetto.`);
+    if (!(row.standardPrice > 0 && row.hybridPrice > 0)) {
+      issues.push(`Prezzo unitario mancante per "${row.name}".`);
+      continue;
     }
-    rows.push({
-      groupId: group.id,
-      name: group.name || group.id,
-      quantity: positive(group.quantity),
-      standardProductId: alternative.id,
-      standardProductName: alternative.model || alternative.name || alternative.id,
-      hybridProductName: hybridProduct.model || hybridProduct.name || hybridProduct.id,
-      projectWattage: positive(group.projectLedWattage) || positive(hybridProduct.wattage),
-      standardPrice,
-      hybridPrice,
-      upfrontPremium: positive(group.quantity) * (hybridPrice - standardPrice),
-    });
+    if (row.hybridSelected && positive(row.standardProduct.wattage) !== positive(row.hybridProduct.wattage)) {
+      warnings.push(`Potenza nominale differente per "${row.name}" (${row.standardProduct.wattage} W rete / ${row.hybridProduct.wattage} W ibrido). Confermare equivalenza fotometrica; la potenza di progetto rimane uguale.`);
+    }
   }
+  if (!hybridCount) issues.push("Selezionare almeno un prodotto Hybrid nella colonna B per confrontare le due soluzioni.");
+  if (issues.length) return { enabled: true, ready: false, issues, warnings, rows, hybridCount };
 
-  if (issues.length) return { enabled: true, ready: false, issues, warnings, rows };
-  const baseHybridProject = {
-    ...project,
-    assumptions: { ...project.assumptions, officialOfferCapex: 0 },
-  };
-  const standardProject = {
-    ...baseHybridProject,
-    groups: (project.groups || []).map((group) => {
-      const row = rows.find((item) => item.groupId === group.id);
-      if (!row) return group;
-      return { ...group, proposedProductId: row.standardProductId, projectLedWattage: row.projectWattage, projectLedPrice: null };
-    }),
-  };
+  const assumptions = { ...project.assumptions, officialOfferCapex: 0 };
+  const standardGroups = (project.groups || []).map((group) => {
+    const row = rows.find((item) => item.groupId === group.id);
+    if (!row) return group;
+    return {
+      ...group, proposedProductId: row.standardProductId,
+      projectLedWattage: row.projectWattage,
+      projectLedPrice: row.baseHybrid ? null : group.projectLedPrice,
+    };
+  });
+  const hybridGroups = (project.groups || []).map((group) => {
+    const row = rows.find((item) => item.groupId === group.id);
+    if (!row) return group;
+    return {
+      ...group, proposedProductId: row.hybridProductId,
+      projectLedWattage: row.projectWattage,
+      projectLedPrice: row.baseHybrid ? group.projectLedPrice : row.hybridSelected ? null : group.projectLedPrice,
+    };
+  });
+  const standardProject = { ...project, assumptions, groups: standardGroups };
+  const hybridProject = { ...project, assumptions, groups: hybridGroups };
   const standard = calculateBusinessCase(standardProject);
-  const hybrid = calculateBusinessCase(baseHybridProject);
+  const hybrid = calculateBusinessCase(hybridProject);
+
   const annualGridSavingKwh = Math.max(0, number(standard.finalKwh) - number(hybrid.finalKwh));
   const annualGridSavingEUR = annualGridSavingKwh * positive(project.assumptions?.energyPrice);
-  const hybridCount = rows.reduce((sum, row) => sum + row.quantity, 0);
   const annualExtraMaintenanceEUR = hybridCount * positive(options.extraAnnualMaintenancePerUnit);
   const capexPremium = number(hybrid.totalCapex) - number(standard.totalCapex);
   const netAdditionalAnnualSavingEUR = annualGridSavingEUR - annualExtraMaintenanceEUR;
   const simpleExtraPayback = capexPremium <= 0 ? 0
     : netAdditionalAnnualSavingEUR > 0 ? capexPremium / netAdditionalAnnualSavingEUR : null;
-  const pvReady = Boolean(hybrid.hybridSolar?.solarYieldKwhPerKwp > 0);
-  if (!pvReady) issues.push("Calcolare prima la resa solare della località tramite Hybrid Solar / Beneficio.");
+  if (!(hybrid.hybridSolar?.solarYieldKwhPerKwp > 0)) {
+    issues.push("Calcolare prima la resa solare della località tramite Hybrid Solar / Beneficio.");
+  }
   if (positive(project.assumptions?.officialOfferCapex) > 0) {
     warnings.push("CAPEX ufficiale: il confronto usa esclusivamente i prezzi dei prodotti di catalogo e non modifica il preventivo ufficiale.");
   }
   if (positive(project.assumptions?.allInclusiveAnnualPayment) > 0 && project.assumptions?.dealType === "noleggio_operativo") {
     warnings.push("Canone all-inclusive fisso: l'NPV differenziale non rappresenta una revisione del contratto di noleggio.");
   }
-  if (positive(options.batteryReplacementYear) > 0 !== (positive(options.batteryReplacementCostPerUnit) > 0)) {
+  if (Boolean(positive(options.batteryReplacementYear)) !== Boolean(positive(options.batteryReplacementCostPerUnit))) {
     issues.push("Indicare sia l'anno sia il costo unitario di un'eventuale sostituzione delle batterie, oppure lasciare entrambi vuoti.");
   }
   const projections = [10, 15].map((years) => ({
     years,
-    ...incrementalNpv(capexPremium, annualGridSavingEUR, annualExtraMaintenanceEUR, project, options, years),
+    ...incrementalNpv(capexPremium, annualGridSavingEUR, annualExtraMaintenanceEUR, project, options, years, hybridCount),
   }));
   return {
     enabled: true,
