@@ -56,6 +56,9 @@ export function hybridComparisonSelectionRows(project = {}) {
     const hybridProduct = hybridIds[group.id] === "__same__" ? standardProduct : byId.get(hybridIds[group.id]) || (baseHybrid ? selectedProduct : standardProduct);
     const hybridSelected = Boolean(hybridProduct?.hybrid);
     const priceOverride = group.projectLedPrice == null ? null : positive(group.projectLedPrice);
+    const projectWattage = positive(group.projectLedWattage) || positive(selectedProduct.wattage);
+    const standardWattage = positive(options.standardWattages?.[group.id]) || (standardProduct?.id === selectedProduct.id ? projectWattage : positive(standardProduct?.wattage));
+    const hybridWattage = positive(options.hybridWattages?.[group.id]) || (hybridProduct?.id === selectedProduct.id ? projectWattage : hybridProduct?.id === standardProduct?.id ? standardWattage : positive(hybridProduct?.wattage));
     const standardPrice = standardProduct?.id === selectedProduct.id
       ? priceOverride ?? positive(standardProduct?.salesPrice)
       : positive(standardProduct?.salesPrice);
@@ -78,7 +81,9 @@ export function hybridComparisonSelectionRows(project = {}) {
       hybridSelected,
       standardPrice,
       hybridPrice,
-      projectWattage: positive(group.projectLedWattage) || positive(selectedProduct.wattage),
+      projectWattage,
+      standardWattage,
+      hybridWattage,
       upfrontPremium: positive(group.quantity) * (hybridPrice - standardPrice),
     };
   });
@@ -135,8 +140,8 @@ export function compareHybridSolutions(project = {}) {
       issues.push(`Prezzo unitario mancante per "${row.name}".`);
       continue;
     }
-    if (row.hybridSelected && positive(row.standardProduct.wattage) !== positive(row.hybridProduct.wattage)) {
-      warnings.push(`Potenza nominale differente per "${row.name}" (${row.standardProduct.wattage} W rete / ${row.hybridProduct.wattage} W ibrido). Confermare equivalenza fotometrica; la potenza di progetto rimane uguale.`);
+    if (row.hybridSelected && row.standardWattage !== row.hybridWattage) {
+      warnings.push(`Potenza di esercizio diversa per "${row.name}" (${row.standardWattage} W rete / ${row.hybridWattage} W ibrido). Il consumo dei due scenari è calcolato separatamente; confermare equivalenza fotometrica.`);
     }
   }
   if (!hybridCount) issues.push("Selezionare almeno un prodotto Hybrid nella colonna B per confrontare le due soluzioni.");
@@ -148,7 +153,7 @@ export function compareHybridSolutions(project = {}) {
     if (!row) return group;
     return {
       ...group, proposedProductId: row.standardProductId,
-      projectLedWattage: row.projectWattage,
+      projectLedWattage: row.standardWattage,
       projectLedPrice: row.standardProductId === group.proposedProductId ? group.projectLedPrice : null,
     };
   });
@@ -157,7 +162,7 @@ export function compareHybridSolutions(project = {}) {
     if (!row) return group;
     return {
       ...group, proposedProductId: row.hybridProductId,
-      projectLedWattage: row.projectWattage,
+      projectLedWattage: row.hybridWattage,
       projectLedPrice: row.hybridProductId === group.proposedProductId ? group.projectLedPrice : null,
     };
   });
@@ -209,7 +214,7 @@ export function compareHybridSolutions(project = {}) {
     batteryIncludedAtPurchase: true,
     batteryFutureReplacementModelled: positive(options.batteryReplacementYear) > 0 && positive(options.batteryReplacementCostPerUnit) > 0,
     notes: {
-      commonWattage: "La potenza di progetto e le impostazioni CLO/Adaptive sono identiche nello scenario rete e ibrido.",
+      commonWattage: "CLO e Adaptive restano identici. Le potenze effettive A/B possono differire e sono indicate nel confronto.",
       scope: "VAN marginale prima del finanziamento: differenza CAPEX iniziale e risparmio netto sui prelievi, con eventuali sostituzioni batteria configurate; non è il VAN contrattuale.",
       technology: "La parità illuminotecnica, la garanzia del sistema e la produzione invernale richiedono verifica tecnica.",
     },
