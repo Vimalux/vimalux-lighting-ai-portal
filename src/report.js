@@ -1,6 +1,7 @@
 import { buildYearOneCustomerValuePhases } from "./customerValuePhases.js";
 import { customerCashMetrics, customerCashLabels, customerCashBasis } from "./customerCashPresentation.js";
 import { appendCustomerEnergyPage, energySummaryText } from "./customerEnergyPdf.js";
+import { appendHybridComparisonPdfPage } from "./hybridComparisonPdf.js";
 
 import jsPDF from "jspdf";
 import autoTableModule from "jspdf-autotable";
@@ -349,6 +350,8 @@ export function generateCustomerPdf(project, result, options = {}) {
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
   doc.text(disclaimer, 14, y + 18, { maxWidth: 182 });
+
+  appendHybridComparisonPdfPage(doc, project);
 
   const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page += 1) {
