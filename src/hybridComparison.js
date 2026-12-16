@@ -126,6 +126,10 @@ export function compareHybridSolutions(project = {}) {
   const hybridCount = rows.filter((row) => row.hybridSelected).reduce((sum, row) => sum + row.quantity, 0);
 
   for (const row of rows) {
+    if (row.baseHybrid && row.originalProjectPrice != null &&
+        Math.abs(row.originalProjectPrice - positive(row.selectedProduct.salesPrice)) > 0.01) {
+      warnings.push(`Business Case originale: "${row.name}" ha prezzo unitario ${row.originalProjectPrice} € diverso dal catalogo Hybrid (${positive(row.selectedProduct.salesPrice)} €). Verificare il prezzo del progetto originale prima di inviarlo al cliente; il confronto A/B usa prezzi autonomi.`);
+    }
     if (!row.standardProduct) {
       issues.push(`Selezionare un apparecchio Smart LED di rete per il gruppo "${row.name}".`);
       continue;
@@ -146,10 +150,6 @@ export function compareHybridSolutions(project = {}) {
     if (!(row.standardPrice > 0 && row.hybridPrice > 0)) {
       issues.push(`Prezzo unitario mancante per "${row.name}".`);
       continue;
-    }
-    if (row.baseHybrid && row.originalProjectPrice != null &&
-        Math.abs(row.originalProjectPrice - positive(row.selectedProduct.salesPrice)) > 0.01) {
-      warnings.push(`Business Case originale: "${row.name}" ha prezzo unitario ${row.originalProjectPrice} € diverso dal catalogo Hybrid (${positive(row.selectedProduct.salesPrice)} €). Verificare il prezzo del progetto originale prima di inviarlo al cliente; il confronto A/B usa prezzi autonomi.`);
     }
     if (row.hybridSelected && row.standardWattage !== row.hybridWattage) {
       warnings.push(`Potenza di esercizio diversa per "${row.name}" (${row.standardWattage} W rete / ${row.hybridWattage} W ibrido). Il consumo dei due scenari è calcolato separatamente; confermare equivalenza fotometrica.`);
