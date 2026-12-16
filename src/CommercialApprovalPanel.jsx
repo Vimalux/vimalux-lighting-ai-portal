@@ -18,6 +18,7 @@ const approvalText = {
     expired: "Previous approval expired after a project update. A new approval is required.",
     assessment: (status, margin) => `Internal assessment: ${status}; minimum project margin: ${margin}%.`,
     approveFailed: "Approval failed", revokeFailed: "Revocation failed",
+    pendingPriceVerification: "Paused: price review required",
   },
   it: {
     title: "Autorizzazione commerciale — offerta definitiva",
@@ -32,6 +33,7 @@ const approvalText = {
     expired: "L'approvazione precedente è decaduta dopo una modifica del progetto. Serve una nuova approvazione.",
     assessment: (status, margin) => `Valutazione interna: ${status}; margine minimo di progetto: ${margin}%.`,
     approveFailed: "Autorizzazione non riuscita", revokeFailed: "Revoca non riuscita",
+    pendingPriceVerification: "Sospesa: verifica prezzi necessaria",
   },
   es: {
     title: "Autorización comercial — oferta definitiva",
@@ -46,6 +48,7 @@ const approvalText = {
     expired: "La autorización anterior dejó de ser válida tras una modificación del proyecto. Se requiere una nueva aprobación.",
     assessment: (status, margin) => `Evaluación interna: ${status}; margen mínimo del proyecto: ${margin}%.`,
     approveFailed: "No se pudo autorizar", revokeFailed: "No se pudo revocar la autorización",
+    pendingPriceVerification: "Suspendida: revisión de precios pendiente",
   },
   da: {
     title: "Kommerciel godkendelse — endeligt tilbud",
@@ -60,6 +63,7 @@ const approvalText = {
     expired: "Den tidligere godkendelse er bortfaldet efter en projektændring. Ny godkendelse er nødvendig.",
     assessment: (status, margin) => `Intern vurdering: ${status}; projektets minimumsavance: ${margin}%.`,
     approveFailed: "Godkendelsen mislykkedes", revokeFailed: "Tilbagekaldelsen mislykkedes",
+    pendingPriceVerification: "Sat på pause: prisen skal verificeres",
   },
 };
 
@@ -143,7 +147,7 @@ export default function CommercialApprovalPanel({ project, result, isAgent = fal
   return <section className={`commercial-approval ${allowed ? "authorized" : "pending"}`} data-commercial-release={pricesVerified ? state : "PRICE_REVIEW_REQUIRED"}>
     <div className="commercial-approval-head">
       <strong>{ui("title")}</strong>
-      <span role="status">{commercialReleaseLabel(state, project.language)}</span>
+      <span role="status">{pricesVerified ? commercialReleaseLabel(state, project.language) : ui("pendingPriceVerification")}</span>
     </div>
     <p>{ui("notice")}</p>
     {!pricesVerified && <p className="sync-error" role="alert" data-commercial-price-block>{project.language === "it" ? "Autorizzazione sospesa: il prezzo di almeno un apparecchio non è verificato. L’Admin deve confermare o ripristinare il prezzo di catalogo." : "Commercial authorization suspended: one or more luminaire prices are unverified. An Admin must confirm the special price or restore catalogue pricing."}</p>}
