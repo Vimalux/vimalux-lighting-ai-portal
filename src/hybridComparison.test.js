@@ -148,7 +148,7 @@ test("Comparison is a dedicated main workflow tab, not embedded into the standar
   assert.match(app, /view === "hybridComparison" &&/);
   const solution = app.match(/view === "solution" && ([\s\S]*?)\}\{view === "additionalCosts"/)?.[1] || "";
   assert.doesNotMatch(solution, /HybridComparisonPanel/);
-  const report = app.match(/view === "report" && ([\s\S]*?)\}\{/)?[1] || "";
+  const report = app.match(/view === "report" && ([\s\S]*?)\}\{/)?.[1] || "";
   assert.doesNotMatch(report, /HybridComparisonPanel/);
   const reportSource = requireSource("report.js");
   assert.doesNotMatch(reportSource, /appendHybridComparisonPdfPage/);
