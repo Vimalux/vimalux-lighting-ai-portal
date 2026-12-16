@@ -53,7 +53,7 @@ export function hybridComparisonSelectionRows(project = {}) {
   return eligibleComparisonGroups(project).map(({ group, selectedProduct }) => {
     const baseHybrid = Boolean(selectedProduct.hybrid);
     const standardProduct = byId.get(alternativeIds[group.id]) || (baseHybrid ? null : selectedProduct);
-    const hybridProduct = byId.get(hybridIds[group.id]) || (baseHybrid ? selectedProduct : standardProduct);
+    const hybridProduct = hybridIds[group.id] === "__same__" ? standardProduct : byId.get(hybridIds[group.id]) || (baseHybrid ? selectedProduct : standardProduct);
     const hybridSelected = Boolean(hybridProduct?.hybrid);
     const priceOverride = group.projectLedPrice == null ? null : positive(group.projectLedPrice);
     const standardPrice = standardProduct?.id === selectedProduct.id
