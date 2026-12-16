@@ -44,6 +44,11 @@ export function calculateHybridSolar(project = {}) {
   const solarYieldKwhPerKwp = profileAnnualYield || positive(project?.assumptions?.hybridSolarYieldKwhPerKwp);
   const latitude = Number.isFinite(Number(location?.latitude)) ? Number(location.latitude) : 45;
   const monthHours = monthlyOperatingHours(operatingHours, latitude);
+  const cmsEnabled = Boolean(project?.solution?.smartEnabled && project?.solution?.cmsEnabled);
+  const powerAidEnabled = cmsEnabled && Boolean(project?.solution?.powerAidEnabled);
+  const cloRate = cmsEnabled ? Math.min(1, positive(project?.assumptions?.cloPercent) / 100) : 0;
+  const powerAidRate = powerAidEnabled ? Math.min(1, positive(project?.assumptions?.powerAidPercent) / 100) : 0;
+  const demandFactor = (1 - cloRate) * (1 - powerAidRate);
 
   const rows = groups.flatMap((group) => {
     if (group?.upgradeSelected === false) return [];
@@ -56,13 +61,16 @@ export function calculateHybridSolar(project = {}) {
     const usableBatteryWh = positive(product?.usableBatteryWh) || batteryWh * 0.9;
     const solarModeW = positive(product?.solarModeW) || positive(group?.projectLedWattage) || positive(product?.wattage);
     const roundtrip = Math.min(1, Math.max(0, positive(product?.batteryRoundtripEfficiencyPercent || 90) / 100));
-    const annualSolarLoadKwh = quantity * solarModeW * operatingHours / 1000;
+    // The electrical load must match the LED wattage used by the Business Case.
+    // Solar mode wattage remains a product specification used for autonomy.
+    const configuredWattage = positive(group?.projectLedWattage) || positive(product?.wattage) || solarModeW;
+    const annualSolarLoadKwh = quantity * configuredWattage * operatingHours * demandFactor / 1000;
     const annualBatteryThroughputKwh = quantity * (usableBatteryWh / 1000) * 365;
     const batteryAutonomyHours = solarModeW > 0 ? usableBatteryWh / solarModeW : 0;
 
     const monthly = monthlyProfile ? monthlyProfile.map((yieldValue, index) => {
       const pvKwh = quantity * (pvWp / 1000) * yieldValue;
-      const loadKwh = quantity * solarModeW * monthHours[index] / 1000;
+      const loadKwh = quantity * configuredWattage * monthHours[index] * demandFactor / 1000;
       const batteryThroughputKwh = quantity * (usableBatteryWh / 1000) * MONTH_DAYS[index];
       const usableSolarKwh = Math.min(loadKwh, pvKwh * roundtrip, batteryThroughputKwh);
       return {
