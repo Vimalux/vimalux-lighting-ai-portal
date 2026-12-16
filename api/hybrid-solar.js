@@ -39,6 +39,7 @@ export default async function handler(req, res) {
   const language = String(req.query?.language || "it").trim().toLowerCase();
   if (!municipality) return res.status(400).json({ error: "Municipality name is required." });
 
+  let upstream = "geocoding";
   try {
     const geoUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
     geoUrl.searchParams.set("name", municipality);
@@ -57,6 +58,7 @@ export default async function handler(req, res) {
 
     const latitude = Number(result.latitude);
     const longitude = Number(result.longitude);
+    upstream = "pvgis";
     const pvgisUrl = new URL("https://re.jrc.ec.europa.eu/api/v5_3/PVcalc");
     pvgisUrl.searchParams.set("lat", String(latitude));
     pvgisUrl.searchParams.set("lon", String(longitude));
@@ -96,7 +98,12 @@ export default async function handler(req, res) {
       calculatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    const message = error?.name === "AbortError" ? "Solar data request timed out." : (error?.message || String(error));
-    return res.status(502).json({ error: message });
+    const provider = upstream === "pvgis" ? "PVGIS 5.3" : "Open-Meteo Geocoding";
+    const code = error?.cause?.code || error?.code || (error?.name === "AbortError" ? "TIMEOUT" : "UPSTREAM_ERROR");
+    const message = error?.message === "fetch failed" || error?.name === "AbortError"
+      ? `${provider} is temporarily unreachable (${code}).`
+      : (error?.message || `${provider} request failed.`);
+    console.error("VIMALUX Hybrid Solar upstream failure", { provider, code, message });
+    return res.status(502).json({ error: message, provider: upstream, code });
   }
 }

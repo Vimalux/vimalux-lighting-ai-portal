@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { calculateBusinessCase } from "./calculations.js";
 import { calculateHybridSolar } from "./hybridSolar.js";
 import { resolveMunicipalitySolar, stripMunicipalityPrefix } from "./solarLocation.js";
+import { findSavedMunicipalitySolar } from "./hybridSolarCache.js";
 
 const localeFor = (language) => language === "da" ? "da-DK" : language === "en" ? "en-GB" : "it-IT";
 const monthLabels = {
@@ -10,7 +11,7 @@ const monthLabels = {
   da: ["Jan", "Feb", "Mar", "Apr", "Maj", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"],
 };
 
-export default function HybridSummary({ p, update, readOnly = false }) {
+export default function HybridSummary({ p, update, readOnly = false, knownSolarLocations = [] }) {
   const it = p.language === "it";
   const locale = localeFor(p.language);
   const summary = useMemo(() => calculateHybridSolar(p), [p]);
@@ -20,10 +21,12 @@ export default function HybridSummary({ p, update, readOnly = false }) {
   const [municipality, setMunicipality] = useState(defaultMunicipality);
   const [loadingSolar, setLoadingSolar] = useState(false);
   const [solarError, setSolarError] = useState("");
+  const [solarWarning, setSolarWarning] = useState("");
 
   useEffect(() => {
     setMunicipality(storedLocation.query || stripMunicipalityPrefix(p.customer?.name || ""));
     setSolarError("");
+    setSolarWarning("");
   }, [p.id, storedLocation.query, p.customer?.name]);
 
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -43,15 +46,26 @@ export default function HybridSummary({ p, update, readOnly = false }) {
     if (readOnly || !summary.enabled) return;
     setLoadingSolar(true);
     setSolarError("");
+    setSolarWarning("");
+    const countryCode = String(p.customer?.country || "Italia").toLowerCase().includes("ital") ? "IT" : "";
     try {
       const location = await resolveMunicipalitySolar(municipality, {
-        countryCode: String(p.customer?.country || "Italia").toLowerCase().includes("ital") ? "IT" : "",
+        countryCode,
         language: p.language || "it",
       });
       update(["assumptions", "hybridSolarLocation"], location);
       update(["assumptions", "hybridSolarYieldKwhPerKwp"], location.annualYieldKwhPerKwp);
     } catch (error) {
-      setSolarError(error?.message || String(error));
+      const verified = findSavedMunicipalitySolar(knownSolarLocations, municipality, countryCode);
+      if (verified) {
+        update(["assumptions", "hybridSolarLocation"], verified);
+        update(["assumptions", "hybridSolarYieldKwhPerKwp"], verified.annualYieldKwhPerKwp);
+        setSolarWarning(it
+          ? "Il servizio PVGIS non risponde. Sono stati riutilizzati dati PVGIS già verificati per lo stesso Comune; la data originale è indicata qui sotto."
+          : "The PVGIS service is unavailable. Previously verified PVGIS data for the exact municipality were reused; the original date is shown below.");
+      } else {
+        setSolarError(error?.message || String(error));
+      }
     } finally {
       setLoadingSolar(false);
     }
@@ -82,8 +96,9 @@ export default function HybridSummary({ p, update, readOnly = false }) {
       </label>
     </div>}
 
-    {solarError && <p className="hint" style={{ color: "#b42318" }}>{solarError} {it ? "È ancora possibile usare la resa annua manuale." : "You can still use the manual annual yield."}</p>}
-    {summary.hasMonthlyProfile && <p className="hint"><strong>{it ? "Livello dati" : "Data level"}:</strong> {it ? "Stima comunale" : "Municipality estimate"} · {summary.location?.resolvedName}{summary.location?.admin1 ? `, ${summary.location.admin1}` : ""} · {number.format(summary.location?.latitude)}°, {number.format(summary.location?.longitude)}° · {summary.location?.solarSource || "PVGIS"} · {it ? "piano orizzontale" : "horizontal plane"}.</p>}
+    {solarWarning && <p className="hint" role="status" style={{ color: "#855d09" }}>{solarWarning}</p>}
+    {solarError && <p className="hint" role="alert" style={{ color: "#b42318" }}>{solarError} {it ? "È ancora possibile usare la resa annua manuale." : "You can still use the manual annual yield."}</p>}
+    {summary.hasMonthlyProfile && <p className="hint"><strong>{it ? "Livello dati" : "Data level"}:</strong> {it ? "Stima comunale" : "Municipality estimate"} · {summary.location?.resolvedName}{summary.location?.admin1 ? `, ${summary.location.admin1}` : ""} · {number.format(summary.location?.latitude)}°, {number.format(summary.location?.longitude)}° · {summary.location?.solarSource || "PVGIS"} · {it ? "piano orizzontale" : "horizontal plane"}{summary.location?.solarLocationReuse ? ` · ${it ? "Dati PVGIS riutilizzati dal" : "Previously verified PVGIS data from"} ${String(summary.location.solarLocationReuse.sourceCalculatedAt || "").slice(0, 10)}` : ""}.</p>}
 
     {summary.enabled && <div className="kpis">
       <div className="kpi"><span>{it ? "Unità ibride" : "Hybrid units"}</span><strong>{number.format(summary.totalHybridUnits)}</strong></div>
