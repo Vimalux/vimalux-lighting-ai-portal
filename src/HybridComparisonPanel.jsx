@@ -96,15 +96,15 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
       <div className="kpis" style={{ marginTop: 14 }}>
         <div className="kpi"><span>{it ? "Armature ibride valutate" : "Hybrid luminaires compared"}</span><strong>{fmt(itemCount, language)}</strong></div>
         <div className="kpi"><span>{it ? "Extra CAPEX Hybrid (batteria inclusa)" : "Extra Hybrid CAPEX (battery included)"}</span><strong>{euro(comparison.capexPremium, language)}</strong></div>
-        <div className="kpi"><span>{it ? "Prelievo di rete evitato" : "Grid purchases avoided"}</span><strong>{fmt(comparison.annualGridSavingKwh, language)} kWh/{it ? "anno" : "year"}</strong></div>
+        <div className="kpi"><span>{it ? "Differenza prelievo rete (A - B)" : "Grid difference (A - B)"}</span><strong>{fmt(comparison.annualGridSavingKwh, language)} kWh/{it ? "anno" : "year"}</strong></div>
         <div className="kpi"><span>{it ? "Risparmio aggiuntivo anno 1" : "Extra annual net saving"}</span><strong>{euro(comparison.netAdditionalAnnualSavingEUR, language)}</strong></div>
       </div>
       <div className="table-scroll" style={{ marginTop: 16 }}><table><thead><tr>
         <th>{it ? "Indicatore" : "Metric"}</th><th>A · Smart LED ({it ? "rete" : "grid"})</th><th>B · Hybrid Smart Solar/Grid</th><th>{it ? "Differenza (B - A)" : "Difference (B - A)"}</th>
       </tr></thead><tbody>
         <tr><td>CAPEX {it ? "impianto" : "project"}</td><td>{euro(comparison.standard.totalCapex, language)}</td><td>{euro(comparison.hybrid.totalCapex, language)}</td><td>{euro(comparison.capexPremium, language)}</td></tr>
-        <tr><td>{it ? "Prelievo da rete (kWh/anno)" : "Grid consumption (kWh/year)"}</td><td>{fmt(comparison.standard.finalKwh, language)}</td><td>{fmt(comparison.hybrid.finalKwh, language)}</td><td>−{fmt(comparison.annualGridSavingKwh, language)}</td></tr>
-        <tr><td>{it ? "Costo energia rete (€/anno)" : "Annual grid electricity cost"}</td><td>{euro(comparison.standard.finalKwh * Number(p.assumptions.energyPrice || 0), language)}</td><td>{euro(comparison.hybrid.finalKwh * Number(p.assumptions.energyPrice || 0), language)}</td><td>−{euro(comparison.annualGridSavingEUR, language)}</td></tr>
+        <tr><td>{it ? "Prelievo da rete (kWh/anno)" : "Grid consumption (kWh/year)"}</td><td>{fmt(comparison.standard.finalKwh, language)}</td><td>{fmt(comparison.hybrid.finalKwh, language)}</td><td>{fmt(-comparison.annualGridSavingKwh, language)}</td></tr>
+        <tr><td>{it ? "Costo energia rete (€/anno)" : "Annual grid electricity cost"}</td><td>{euro(comparison.standard.finalKwh * Number(p.assumptions.energyPrice || 0), language)}</td><td>{euro(comparison.hybrid.finalKwh * Number(p.assumptions.energyPrice || 0), language)}</td><td>{euro(-comparison.annualGridSavingEUR, language)}</td></tr>
         <tr><td>{it ? "Payback complessivo (anni)" : "Overall payback (years)"}</td><td>{fmt(comparison.standard.payback, language, 1)}</td><td>{fmt(comparison.hybrid.payback, language, 1)}</td><td>—</td></tr>
       </tbody></table></div>
 
