@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { isStableCloudId } from "./businessCasePersistence.js";
 import { stagingPreview, supabase } from "./supabase.js";
 import { commercialReleaseLabel, commercialReleaseState, isFinalCommercialOfferAuthorized } from "./commercialApproval.js";
+import { unverifiedProductPrices } from "./productPriceGuard.js";
 
 const approvalText = {
   en: {
@@ -111,8 +112,10 @@ export default function CommercialApprovalPanel({ project, result, isAgent = fal
   // A locally edited project cannot borrow an approval fetched for an older edit.
   const currentApproval = approval.fetchedUpdatedAt === project.updatedAt ? approval : { phase: "loading" };
   const state = commercialReleaseState(result, currentApproval, syncState, isAgent);
-  const allowed = isFinalCommercialOfferAuthorized(state);
-  const isApprovalCandidate = result.customerDecisionStatus === "GO" && ["GO", "REVIEW"].includes(result.decisionStatus);
+  const priceIssues = unverifiedProductPrices(project);
+  const pricesVerified = priceIssues.length === 0;
+  const allowed = pricesVerified && isFinalCommercialOfferAuthorized(state);
+  const isApprovalCandidate = pricesVerified && result.customerDecisionStatus === "GO" && ["GO", "REVIEW"].includes(result.decisionStatus);
 
   const approve = async () => {
     if (reason.trim().length < 12 || busy || !canApprove || !isApprovalCandidate || !isCloudCase || syncState !== "saved") return;
@@ -137,12 +140,14 @@ export default function CommercialApprovalPanel({ project, result, isAgent = fal
     finally { setBusy(false); }
   };
 
-  return <section className={`commercial-approval ${allowed ? "authorized" : "pending"}`} data-commercial-release={state}>
+  return <section className={`commercial-approval ${allowed ? "authorized" : "pending"}`} data-commercial-release={pricesVerified ? state : "PRICE_REVIEW_REQUIRED"}>
     <div className="commercial-approval-head">
       <strong>{ui("title")}</strong>
       <span role="status">{commercialReleaseLabel(state, project.language)}</span>
     </div>
     <p>{ui("notice")}</p>
+    {!pricesVerified && <p className="sync-error" role="alert" data-commercial-price-block>{project.language === "it" ? "Autorizzazione sospesa: il prezzo di almeno un apparecchio non è verificato. L’Admin deve confermare o ripristinare il prezzo di catalogo." : "Commercial authorization suspended: one or more luminaire prices are unverified. An Admin must confirm the special price or restore catalogue pricing."}</p>}
+
     {isAgent && !allowed && <small>{ui("agent")}</small>}
     {canApprove && isApprovalCandidate && !currentApproval.approved && <div className="commercial-approval-actions">
       <p>{ui("admin")}</p>
