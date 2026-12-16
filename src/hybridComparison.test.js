@@ -160,3 +160,48 @@ function requireSource(file) {
 function requireSourceFile(url) {
   return fs.readFileSync(url, "utf8");
 }
+
+test("Molinaro stale source price is never inherited: Hybrid catalogue 290 EUR versus MANTA 150 EUR", () => {
+  const p = fixture();
+  p.groups[0].projectLedPrice = 114; // stale override from earlier MANTA selection
+  const base = structuredClone(p);
+  const c = compareHybridSolutions(p);
+  assert.equal(c.ready, true, c.issues.join(" "));
+  assert.equal(c.rows[0].originalProjectPrice, 114);
+  assert.equal(c.rows[0].hybridPrice, 290);
+  assert.equal(c.rows[0].standardPrice, 150);
+  assert.equal(c.capexPremium, 34 * (290 - 150));
+  assert.ok(c.warnings.some((m) => /114.*290/.test(m)));
+  assert.equal(c.hybrid.groupRows.find((r) => r.quantity === 34).salesTotal, 34 * 290);
+  assert.deepEqual(p, base, "source BC price must not be changed");
+});
+
+test("Each scenario has independent explicit unit price; selecting the same product uses A price", () => {
+  const p = fixture();
+  p.groups[0].projectLedPrice = 114;
+  p.hybridComparison.standardPrices = { molinaro34: 140 };
+  p.hybridComparison.hybridPrices = { molinaro34: 310 };
+  const c = compareHybridSolutions(p);
+  assert.equal(c.rows[0].standardPrice, 140);
+  assert.equal(c.rows[0].hybridPrice, 310);
+  assert.equal(c.capexPremium, 34 * (310 - 140));
+  p.hybridComparison.hybridProductIds = { molinaro34: "__same__" };
+  const d = compareHybridSolutions(p);
+  assert.equal(d.rows[0].hybridPrice, 140);
+  assert.equal(d.rows[0].hybridWattage, d.rows[0].standardWattage);
+  assert.equal(d.ready, false, "No Hybrid selected means no solar comparison");
+});
+
+test("Difference label stays blank until both A and B products have been chosen", () => {
+  const p = fixture();
+  p.hybridComparison.alternativeProductIds = {};
+  p.groups[0].projectLedPrice = 114;
+  const partial = compareHybridSolutions(p);
+  assert.equal(partial.ready, false);
+  assert.equal(partial.rows[0].standardProductId, "");
+  assert.equal(partial.rows[0].standardPrice, 0);
+  assert.equal(partial.rows[0].hybridPrice, 290);
+  assert.ok(partial.warnings.some((m) => /114.*290/.test(m)));
+  const panel = requireSource("HybridComparisonPanel.jsx");
+  assert.match(panel, /row.standardProduct && row.hybridProduct \? euro\(row.hybridPrice - row.standardPrice/);
+});

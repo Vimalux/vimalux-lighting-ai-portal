@@ -55,16 +55,22 @@ export function hybridComparisonSelectionRows(project = {}) {
     const standardProduct = byId.get(alternativeIds[group.id]) || (baseHybrid ? null : selectedProduct);
     const hybridProduct = hybridIds[group.id] === "__same__" ? standardProduct : byId.get(hybridIds[group.id]) || (baseHybrid ? selectedProduct : standardProduct);
     const hybridSelected = Boolean(hybridProduct?.hybrid);
-    const priceOverride = group.projectLedPrice == null ? null : positive(group.projectLedPrice);
+    // Comparison prices are independent of projectLedPrice. A historical manual
+    // price is tied to the old Business Case selection and may belong to a prior
+    // luminaire (e.g. MANTA €114 retained when changed to ENBY Hybrid €290).
+    const originalProjectPrice = group.projectLedPrice == null ? null : positive(group.projectLedPrice);
     const projectWattage = positive(group.projectLedWattage) || positive(selectedProduct.wattage);
     const standardWattage = positive(options.standardWattages?.[group.id]) || (standardProduct?.id === selectedProduct.id ? projectWattage : positive(standardProduct?.wattage));
-    const hybridWattage = positive(options.hybridWattages?.[group.id]) || (hybridProduct?.id === selectedProduct.id ? projectWattage : hybridProduct?.id === standardProduct?.id ? standardWattage : positive(hybridProduct?.wattage));
-    const standardPrice = standardProduct?.id === selectedProduct.id
-      ? priceOverride ?? positive(standardProduct?.salesPrice)
-      : positive(standardProduct?.salesPrice);
-    const hybridPrice = hybridProduct?.id === selectedProduct.id
-      ? priceOverride ?? positive(hybridProduct?.salesPrice)
-      : positive(hybridProduct?.salesPrice);
+    const hybridIsSameAsA = Boolean(standardProduct && hybridProduct?.id === standardProduct.id);
+    const hybridWattage = hybridIsSameAsA
+      ? standardWattage
+      : positive(options.hybridWattages?.[group.id]) || (hybridProduct?.id === selectedProduct.id ? projectWattage : positive(hybridProduct?.wattage));
+    const customStandardPrice = options.standardPrices?.[group.id];
+    const customHybridPrice = options.hybridPrices?.[group.id];
+    const standardPrice = customStandardPrice == null ? positive(standardProduct?.salesPrice) : positive(customStandardPrice);
+    const hybridPrice = hybridIsSameAsA
+      ? standardPrice
+      : customHybridPrice == null ? positive(hybridProduct?.salesPrice) : positive(customHybridPrice);
     return {
       group,
       groupId: group.id,
@@ -81,6 +87,7 @@ export function hybridComparisonSelectionRows(project = {}) {
       hybridSelected,
       standardPrice,
       hybridPrice,
+      originalProjectPrice,
       projectWattage,
       standardWattage,
       hybridWattage,
@@ -119,6 +126,10 @@ export function compareHybridSolutions(project = {}) {
   const hybridCount = rows.filter((row) => row.hybridSelected).reduce((sum, row) => sum + row.quantity, 0);
 
   for (const row of rows) {
+    if (row.baseHybrid && row.originalProjectPrice != null &&
+        Math.abs(row.originalProjectPrice - positive(row.selectedProduct.salesPrice)) > 0.01) {
+      warnings.push(`Business Case originale: "${row.name}" ha prezzo unitario ${row.originalProjectPrice} € diverso dal catalogo Hybrid (${positive(row.selectedProduct.salesPrice)} €). Verificare il prezzo del progetto originale prima di inviarlo al cliente; il confronto A/B usa prezzi autonomi.`);
+    }
     if (!row.standardProduct) {
       issues.push(`Selezionare un apparecchio Smart LED di rete per il gruppo "${row.name}".`);
       continue;
@@ -154,7 +165,7 @@ export function compareHybridSolutions(project = {}) {
     return {
       ...group, proposedProductId: row.standardProductId,
       projectLedWattage: row.standardWattage,
-      projectLedPrice: row.standardProductId === group.proposedProductId ? group.projectLedPrice : null,
+      projectLedPrice: row.standardPrice,
     };
   });
   const hybridGroups = (project.groups || []).map((group) => {
@@ -163,7 +174,7 @@ export function compareHybridSolutions(project = {}) {
     return {
       ...group, proposedProductId: row.hybridProductId,
       projectLedWattage: row.hybridWattage,
-      projectLedPrice: row.hybridProductId === group.proposedProductId ? group.projectLedPrice : null,
+      projectLedPrice: row.hybridPrice,
     };
   });
   const standardProject = { ...project, assumptions, groups: standardGroups };
