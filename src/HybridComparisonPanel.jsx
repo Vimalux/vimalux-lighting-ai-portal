@@ -21,12 +21,25 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
   const alternativeIds = config.alternativeProductIds || {};
   const hybridIds = config.hybridProductIds || {};
   const updateConfig = (patch) => update(["hybridComparison"], { ...config, ...patch });
+  const removeRowOverride = (table, groupId) => {
+    const next = { ...(config[table] || {}) };
+    delete next[groupId];
+    return next;
+  };
   const selectedStandard = (groupId, productId) => updateConfig({
     alternativeProductIds: { ...alternativeIds, [groupId]: productId },
+    standardPrices: removeRowOverride("standardPrices", groupId),
+    standardWattages: removeRowOverride("standardWattages", groupId),
   });
   const selectedHybrid = (groupId, productId) => updateConfig({
     hybridProductIds: { ...hybridIds, [groupId]: productId },
+    hybridPrices: removeRowOverride("hybridPrices", groupId),
+    hybridWattages: removeRowOverride("hybridWattages", groupId),
   });
+  const setPrice = (kind, groupId, value) => {
+    const key = kind === "standard" ? "standardPrices" : "hybridPrices";
+    updateConfig({ [key]: { ...(config[key] || {}), [groupId]: Number(value) || 0 } });
+  };
   const setWattage = (kind, groupId, value) => {
     const key = kind === "standard" ? "standardWattages" : "hybridWattages";
     updateConfig({ [key]: { ...(config[key] || {}), [groupId]: Number(value) || 0 } });
@@ -49,6 +62,8 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
       <th>{it ? "B · Hybrid Smart / stessa rete" : "B · Hybrid Smart / same grid"}</th>
       <th>{it ? "A · W" : "A · W"}</th>
       <th>{it ? "B · W" : "B · W"}</th>
+      <th>{it ? "A · Prezzo €/pz" : "A · Price €/unit"}</th>
+      <th>{it ? "B · Prezzo €/pz" : "B · Price €/unit"}</th>
       <th>{it ? "Extra prezzo / pz" : "Extra unit price"}</th>
     </tr></thead><tbody>{comparisonRows.map((row) => {
       const standardOptions = standardAlternatives(p, row.selectedProduct);
@@ -66,7 +81,9 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
         </select></td>
         <td><input aria-label={`A W ${row.name}`} type="number" step="1" min="1" style={{ width: 75 }} value={config.standardWattages?.[row.groupId] || row.standardWattage || ""} disabled={readOnly || !row.standardProduct} onChange={(e) => setWattage("standard", row.groupId, e.target.value)} /></td>
         <td><input aria-label={`B W ${row.name}`} type="number" step="1" min="1" style={{ width: 75 }} value={config.hybridWattages?.[row.groupId] || row.hybridWattage || ""} disabled={readOnly || !row.hybridProduct} onChange={(e) => setWattage("hybrid", row.groupId, e.target.value)} /></td>
-        <td>{euro(row.hybridPrice - row.standardPrice, language)}</td>
+        <td><input aria-label={`A price ${row.name}`} type="number" step="0.01" min="0" style={{ width: 90 }} value={row.standardProduct ? (config.standardPrices?.[row.groupId] ?? row.standardPrice) : ""} disabled={readOnly || !row.standardProduct} onChange={(e) => setPrice("standard", row.groupId, e.target.value)} /></td>
+        <td><input aria-label={`B price ${row.name}`} type="number" step="0.01" min="0" style={{ width: 90 }} value={row.hybridProduct ? (row.hybridProductId === row.standardProductId ? row.standardPrice : config.hybridPrices?.[row.groupId] ?? row.hybridPrice) : ""} disabled={readOnly || !row.hybridProduct || row.hybridProductId === row.standardProductId} onChange={(e) => setPrice("hybrid", row.groupId, e.target.value)} /></td>
+        <td>{row.standardProduct && row.hybridProduct ? euro(row.hybridPrice - row.standardPrice, language) : "—"}</td>
       </tr>;
     })}</tbody></table></div>
 
