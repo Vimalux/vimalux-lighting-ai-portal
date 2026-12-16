@@ -201,13 +201,28 @@ export function compareHybridSolutions(project = {}) {
   if (positive(project.assumptions?.allInclusiveAnnualPayment) > 0 && project.assumptions?.dealType === "noleggio_operativo") {
     warnings.push("Canone all-inclusive fisso: l'NPV differenziale non rappresenta una revisione del contratto di noleggio.");
   }
-  if (Boolean(positive(options.batteryReplacementYear)) !== Boolean(positive(options.batteryReplacementCostPerUnit))) {
+  const projectYears = Math.max(1, Math.min(30, Math.round(positive(project.assumptions?.serviceAgreementPeriod) || positive(project.assumptions?.analysisPeriod) || 10)));
+  const batteryExpectedLifeYears = positive(options.batteryExpectedLifeYears);
+  const batteryWarrantyYears = positive(options.batteryWarrantyYears);
+  const batteryReplacementYear = Math.floor(positive(options.batteryReplacementYear));
+  const batteryReplacementCostPerUnit = positive(options.batteryReplacementCostPerUnit);
+  if (Boolean(batteryReplacementYear) !== Boolean(batteryReplacementCostPerUnit)) {
     issues.push("Indicare sia l'anno sia il costo unitario di un'eventuale sostituzione delle batterie, oppure lasciare entrambi vuoti.");
   }
-  const projections = [10, 15].map((years) => ({
+  if (batteryExpectedLifeYears > 0 && batteryExpectedLifeYears < projectYears && !batteryReplacementYear) {
+    issues.push(`La vita utile batteria indicata (${batteryExpectedLifeYears} anni) è inferiore alla durata del progetto (${projectYears} anni): indicare anno e costo della sostituzione prima di esportare il confronto.`);
+  }
+  if (!batteryExpectedLifeYears) warnings.push("Vita utile batteria non documentata: VAN preliminare, verificare la durata con il fornitore.");
+  if (!batteryWarrantyYears) warnings.push("Garanzia batteria non documentata: verificare copertura e condizioni con il fornitore.");
+  if (batteryReplacementYear && batteryExpectedLifeYears && batteryReplacementYear > batteryExpectedLifeYears) {
+    warnings.push("La sostituzione batteria è prevista dopo la vita utile attesa: verificare il piano di manutenzione.");
+  }
+  const projectionYears = [...new Set([projectYears, 10, 15])];
+  const projections = projectionYears.map((years) => ({
     years,
     ...incrementalNpv(capexPremium, annualGridSavingEUR, annualExtraMaintenanceEUR, project, options, years, hybridCount),
   }));
+  const projectProjection = projections.find((item) => item.years === projectYears);
   return {
     enabled: true,
     ready: issues.length === 0,
@@ -225,6 +240,10 @@ export function compareHybridSolutions(project = {}) {
     netAdditionalAnnualSavingEUR,
     simpleExtraPayback,
     projections,
+    projectYears,
+    projectProjection,
+    batteryExpectedLifeYears,
+    batteryWarrantyYears,
     batteryIncludedAtPurchase: true,
     batteryFutureReplacementModelled: positive(options.batteryReplacementYear) > 0 && positive(options.batteryReplacementCostPerUnit) > 0,
     notes: {
