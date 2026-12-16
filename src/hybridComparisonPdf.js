@@ -49,9 +49,9 @@ export function appendHybridComparisonPdfPage(doc, project) {
   y = row(it ? "CAPEX complessivo" : "Project CAPEX",
     format(compared.standard.totalCapex) + " EUR", format(compared.hybrid.totalCapex) + " EUR", format(compared.capexPremium) + " EUR", y);
   y = row(it ? "Prelievo rete (kWh/anno)" : "Grid electricity (kWh/year)",
-    format(compared.standard.finalKwh), format(compared.hybrid.finalKwh), "−" + format(compared.annualGridSavingKwh), y, true);
+    format(compared.standard.finalKwh), format(compared.hybrid.finalKwh), format(-compared.annualGridSavingKwh), y, true);
   y = row(it ? "Energia rete (EUR/anno)" : "Grid electricity cost (EUR/year)",
-    format(compared.standard.finalKwh * Number(project.assumptions?.energyPrice || 0)), format(compared.hybrid.finalKwh * Number(project.assumptions?.energyPrice || 0)), "−" + format(compared.annualGridSavingEUR), y);
+    format(compared.standard.finalKwh * Number(project.assumptions?.energyPrice || 0)), format(compared.hybrid.finalKwh * Number(project.assumptions?.energyPrice || 0)), format(-compared.annualGridSavingEUR), y);
   y = row(it ? "Payback complessivo (anni)" : "Project payback (years)",
     format(compared.standard.payback, 1), format(compared.hybrid.payback, 1), "—", y, true);
 
