@@ -130,6 +130,7 @@ export const defaultProject = ({ applyStoredDefaults = true } = {}) => ({
   solution: { warrantyYears: 5, warrantyUpliftPercentSnapshot: 18.19, smartEnabled: true, cmsEnabled: true, powerAidEnabled: false, lcuProductId: "lcu-1", panelEquipmentEnabled: false, gatewayProductId: "gateway-1", gatewayQuantity: 0, antennaProductId: "antenna-1", antennaQuantity: 0, meterProductId: "meter-1", meterQuantity: 0 },
   assumptions: applyStoredDefaults ? readStoredDefaultAssumptions() : { ...BASE_ASSUMPTIONS, interestRateSnapshot: { ...BASE_ASSUMPTIONS.interestRateSnapshot } },
   additionalCosts: [],
+  hybridComparison: { alternativeProductIds: {}, extraAnnualMaintenancePerUnit: 0, batteryReplacementYear: 0, batteryReplacementCostPerUnit: 0 },
   pricing: { overrides: {} },
   catalogue: storedMasterCatalogue() || cloneCatalogue(FALLBACK_CATALOGUE),
 });
