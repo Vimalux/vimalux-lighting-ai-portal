@@ -171,7 +171,8 @@ export function compareHybridSolutions(project = {}) {
   const standard = calculateBusinessCase(standardProject);
   const hybrid = calculateBusinessCase(hybridProject);
 
-  const annualGridSavingKwh = Math.max(0, number(standard.finalKwh) - number(hybrid.finalKwh));
+  // Signed difference matters: a poorly matched hybrid may consume MORE grid power.
+  const annualGridSavingKwh = number(standard.finalKwh) - number(hybrid.finalKwh);
   const annualGridSavingEUR = annualGridSavingKwh * positive(project.assumptions?.energyPrice);
   const annualExtraMaintenanceEUR = hybridCount * positive(options.extraAnnualMaintenancePerUnit);
   const capexPremium = number(hybrid.totalCapex) - number(standard.totalCapex);
