@@ -166,6 +166,7 @@ export function compareHybridSolutions(project = {}) {
       ...group, proposedProductId: row.standardProductId,
       projectLedWattage: row.standardWattage,
       projectLedPrice: row.standardPrice,
+      projectLedPriceProductId: row.standardProductId,
     };
   });
   const hybridGroups = (project.groups || []).map((group) => {
@@ -175,6 +176,7 @@ export function compareHybridSolutions(project = {}) {
       ...group, proposedProductId: row.hybridProductId,
       projectLedWattage: row.hybridWattage,
       projectLedPrice: row.hybridPrice,
+      projectLedPriceProductId: row.hybridProductId,
     };
   });
   const standardProject = { ...project, assumptions, groups: standardGroups };

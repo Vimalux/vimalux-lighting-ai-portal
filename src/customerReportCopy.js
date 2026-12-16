@@ -3,6 +3,7 @@
 const copy = {
   en: {
     notice: "Preliminary study shareable with the client. It is not a final offer.", download: "Download preliminary study (PDF)",
+    unverifiedPriceBlock: "Unverified luminaire project price. Customer PDF export is blocked until an Admin resolves the price under Project Pricing.",
     preliminaryTitle: "Preliminary Business Case", executive: "Executive Summary", summary: "Customer economics summary",
     upfront: "Upfront investment", currentMonthly: "Current operating cost / month", monthlyLaaS: "Monthly LaaS / all-inclusive payment",
     serviceIncluded: "Service OPEX / month (included in payment)", monthlyFinancing: "Monthly CAPEX financing payment", serviceMonthly: "Service OPEX / month",
@@ -35,6 +36,7 @@ const copy = {
   },
   it: {
     notice: "Studio preliminare condivisibile con il cliente. Non equivale a un'offerta definitiva.", download: "Scarica studio preliminare (PDF)",
+    unverifiedPriceBlock: "Prezzo apparecchio non verificato. Il rapporto PDF è bloccato finché l'Admin non conferma il prezzo nella sezione Prezzi di Progetto.",
     preliminaryTitle: "Studio Preliminare di Fattibilità Economica", executive: "Sintesi Esecutiva", summary: "Sintesi economica cliente",
     upfront: "Investimento iniziale", currentMonthly: "Costo operativo attuale / mese", monthlyLaaS: "Canone mensile LaaS / Noleggio tutto incluso",
     serviceIncluded: "OPEX servizi / mese (incluso nel canone)", monthlyFinancing: "Rata mensile finanziamento CAPEX", serviceMonthly: "OPEX servizi / mese",
@@ -66,6 +68,7 @@ const copy = {
   },
   es: {
     notice: "Estudio preliminar que puede compartirse con el cliente. No constituye una oferta definitiva.", download: "Descargar estudio preliminar (PDF)",
+    unverifiedPriceBlock: "Precio de luminaria no verificado. La exportación del informe PDF está bloqueada hasta que un administrador confirme el precio en Precios del proyecto.",
     preliminaryTitle: "Estudio preliminar de viabilidad económica", executive: "Resumen ejecutivo", summary: "Resumen económico del cliente",
     upfront: "Inversión inicial", currentMonthly: "Costo operativo actual / mes", monthlyLaaS: "Cuota mensual LaaS / todo incluido",
     serviceIncluded: "OPEX de servicios / mes (incluido en la cuota)", monthlyFinancing: "Cuota mensual de financiación CAPEX", serviceMonthly: "OPEX de servicios / mes",
@@ -97,6 +100,7 @@ const copy = {
   },
   da: {
     notice: "Foreløbig analyse, som kan deles med kunden. Det er ikke et bindende tilbud.", download: "Download foreløbig analyse (PDF)",
+    unverifiedPriceBlock: "Armaturprisen er ikke verificeret. Kunde-PDF er blokeret, indtil en administrator bekræfter prisen under Projektpriser.",
     preliminaryTitle: "Foreløbig økonomisk projektvurdering", executive: "Ledelsesresumé", summary: "Kundens økonomiske oversigt",
     upfront: "Startinvestering", currentMonthly: "Nuværende driftsomkostning / måned", monthlyLaaS: "Månedlig LaaS-betaling / alt inklusive",
     serviceIncluded: "Service-OPEX / måned (indeholdt i ydelsen)", monthlyFinancing: "Månedlig CAPEX-finansiering", serviceMonthly: "Service-OPEX / måned",
