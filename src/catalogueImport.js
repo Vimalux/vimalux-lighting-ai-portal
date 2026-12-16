@@ -120,7 +120,14 @@ export function mergeCatalogueProducts(existing = [], imported = []) {
     if (!replacement) return product;
     importedById.delete(String(product.id));
     updated += 1;
-    return normalizeCatalogueProduct({ ...product, ...replacement, id: product.id });
+    // The current Excel master template has no Hybrid PV/battery columns.
+    // Preserve established Hybrid technical specifications instead of resetting
+    // them to zero/false when the generic catalogue is imported.
+    const hybridFields = ["hybrid", "pvWp", "batteryWh", "usableBatteryWh", "solarModeW", "weightKg", "pvEfficiencyPercent", "batteryRoundtripEfficiencyPercent", "mppt"];
+    const preservedHybrid = replacement.catalogueSource === "excel-master" && product.hybrid
+      ? Object.fromEntries(hybridFields.map((field) => [field, product[field]]))
+      : {};
+    return normalizeCatalogueProduct({ ...product, ...replacement, ...preservedHybrid, id: product.id });
   });
   const addedProducts = [...importedById.values()].map(normalizeCatalogueProduct);
   return {
