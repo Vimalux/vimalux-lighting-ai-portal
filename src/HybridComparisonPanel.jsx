@@ -88,13 +88,19 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
     })}</tbody></table></div>
 
     <div className="form-grid" style={{ marginTop: 16 }}>
+      <label><span>{it ? "Vita utile attesa della batteria (anni, 0 = da verificare)" : "Expected battery life (years, 0 = unverified)"}</span>
+        <input aria-label="Expected battery life years" type="number" step="1" min="0" max="30" value={config.batteryExpectedLifeYears || 0} disabled={readOnly} onChange={(e) => setNumeric("batteryExpectedLifeYears", e.target.value)} />
+      </label>
+      <label><span>{it ? "Garanzia batteria (anni, 0 = da verificare)" : "Battery warranty (years, 0 = unverified)"}</span>
+        <input aria-label="Battery warranty years" type="number" step="1" min="0" max="30" value={config.batteryWarrantyYears || 0} disabled={readOnly} onChange={(e) => setNumeric("batteryWarrantyYears", e.target.value)} />
+      </label>
       <label><span>{it ? "Maggior manutenzione ibrido per armatura (€/anno)" : "Extra hybrid maintenance per luminaire (€/year)"}</span>
         <input type="number" step="0.5" min="0" value={config.extraAnnualMaintenancePerUnit || 0} disabled={readOnly} onChange={(e) => setNumeric("extraAnnualMaintenancePerUnit", e.target.value)} />
       </label>
       <label><span>{it ? "Eventuale anno sostituzione batteria (0 = non modellato)" : "Optional battery replacement year (0 = not modelled)"}</span>
         <select value={config.batteryReplacementYear || 0} disabled={readOnly} onChange={(e) => setNumeric("batteryReplacementYear", e.target.value)}>
           <option value="0">0 · {it ? "Non modellato" : "Not modelled"}</option>
-          {Array.from({ length: 15 }, (_, i) => <option value={i + 1} key={i + 1}>{it ? "Anno" : "Year"} {i + 1}</option>)}
+          {Array.from({ length: 30 }, (_, i) => <option value={i + 1} key={i + 1}>{it ? "Anno" : "Year"} {i + 1}</option>)}
         </select>
       </label>
       <label><span>{it ? "Eventuale sostituzione batteria (€/armatura)" : "Optional future battery replacement (€/luminaire)"}</span>
@@ -129,7 +135,8 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
       <p className="hint">{it ? "VAN incrementale non finanziario: il confronto iniziale sottrae solo la differenza di prezzo fra apparecchi; le batterie sono già nel prezzo Hybrid." : "Incremental unfinanced NPV: only the initial luminaire price difference is counted; batteries are included in the Hybrid price."}</p>
       <div className="kpis">
         <div className="kpi"><span>{it ? "Rientro semplice del sovrapprezzo" : "Simple payback of price premium"}</span><strong>{comparison.simpleExtraPayback == null ? "—" : `${fmt(comparison.simpleExtraPayback, language, 1)} ${it ? "anni" : "years"}`}</strong></div>
-        {comparison.projections.map((projection) => <div className="kpi" key={projection.years}><span>VAN / NPV {projection.years} {it ? "anni" : "years"}</span><strong>{euro(projection.npv, language)}</strong></div>)}
+        <div className="kpi" data-project-term-npv><span>{it ? "VAN PERIODO PROGETTO" : "PROJECT-TERM NPV"} · {comparison.projectYears} {it ? "anni" : "years"}</span><strong>{euro(comparison.projectProjection.npv, language)}</strong></div>
+        {comparison.projections.filter((projection) => projection.years !== comparison.projectYears).map((projection) => <div className="kpi" key={projection.years}><span>VAN / NPV {projection.years} {it ? "anni" : "years"} ({it ? "riferimento" : "reference"})</span><strong>{euro(projection.npv, language)}</strong></div>)}
       </div>
       <p className="hint">{it
         ? "Calcolo preliminare: non include finanza, imposte, degrado fotovoltaico, revisione di garanzia e sostituzione batteria se non inserita sopra. Le prestazioni invernali e la fotometria dei prodotti alternativi richiedono convalida."

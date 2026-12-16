@@ -42,10 +42,10 @@ export function appendHybridComparisonPdfPage(doc, project) {
 
   head(it ? "SMART LED vs HYBRID SOLAR/GRID" : "SMART LED vs HYBRID SOLAR/GRID", 20, 14);
   let y = paragraph(it
-    ? "Confronto a parità di quantità, potenza di progetto, CLO e dimmerazione adattiva. Il sovrapprezzo considera le armature ibride complete di batteria."
-    : "Comparison at identical quantity, configured wattage, CLO and adaptive dimming. Hybrid price already includes batteries.", 28);
+    ? "Confronto a parità di quantità e profili CLO/Adaptive. Le potenze effettive A/B possono differire: verificare equivalenza fotometrica. La batteria è inclusa nel prezzo Hybrid."
+    : "Comparison at identical quantity and CLO/Adaptive profiles. A/B wattage can differ: verify photometric equivalence. Battery is included in the Hybrid price.", 28);
   head(it ? "Analisi dei due scenari" : "Scenario comparison", y, 10); y += 12;
-  y = row("", "A · Smart LED", "B · Hybrid", "B − A", y, true);
+  y = row("", "A - Smart LED", "B - Hybrid", "B - A", y, true);
   y = row(it ? "CAPEX complessivo" : "Project CAPEX",
     format(compared.standard.totalCapex) + " EUR", format(compared.hybrid.totalCapex) + " EUR", format(compared.capexPremium) + " EUR", y);
   y = row(it ? "Prelievo rete (kWh/anno)" : "Grid electricity (kWh/year)",
@@ -61,15 +61,19 @@ export function appendHybridComparisonPdfPage(doc, project) {
     + "   |   " + (it ? "Extra CAPEX: " : "Extra CAPEX: ") + format(compared.capexPremium) + " EUR"
     + "   |   " + (it ? "Risparmio aggiuntivo anno 1: " : "Extra net first-year saving: ")
     + format(compared.netAdditionalAnnualSavingEUR) + " EUR", y);
-  y = paragraph((it ? "Rientro semplice: " : "Simple payback: ") + format(compared.simpleExtraPayback, 1) + (it ? " anni" : " years")
-    + "   |   NPV 10: " + format(compared.projections[0].npv) + " EUR"
-    + "   |   NPV 15: " + format(compared.projections[1].npv) + " EUR", y);
+  y = paragraph((it ? "Rientro semplice: " : "Simple payback: ") + format(compared.simpleExtraPayback, 1) + (it ? " anni" : " years"), y);
+  // Project's selected service horizon is primary; 10/15-year values are benchmarks.
+  y = paragraph((it ? "VAN PERIODO PROGETTO " : "PROJECT-TERM NPV ") + compared.projectYears
+    + (it ? " anni: " : " years: ") + format(compared.projectProjection.npv) + " EUR", y, 9);
+  y = paragraph(compared.projections.filter((projection) => projection.years !== compared.projectYears)
+    .map((projection) => `NPV ${projection.years} ${it ? "anni (riferimento)" : "years (reference)"}: ${format(projection.npv)} EUR`)
+    .join("   |   "), y, 7.5);
   y = paragraph(it
     ? "VAN differenziale non finanziario: include differenza CAPEX, risparmio netto sui prelievi, eventuali costi aggiuntivi configurati; non rappresenta una revisione del contratto ESCO."
     : "Incremental unfinanced NPV includes upfront price difference, additional grid savings and configured extra costs; it does not revise an existing ESCO contract.", y);
   y = paragraph(it
-    ? `Batteria inclusa nel prezzo iniziale dell'armatura Hybrid. Sostituzione futura: ${compared.batteryFutureReplacementModelled ? "stimata come parametro di scenario" : "NON conteggiata: durata e garanzia da confermare"}.`
-    : `Battery is included in Hybrid initial price. Future replacement: ${compared.batteryFutureReplacementModelled ? "estimated as a scenario assumption" : "NOT modelled; lifetime and warranty to confirm"}.`, y);
+    ? `Batteria inclusa nel prezzo dell'armatura Hybrid. Vita attesa: ${compared.batteryExpectedLifeYears || "da verificare"} ${compared.batteryExpectedLifeYears ? "anni" : ""}; garanzia: ${compared.batteryWarrantyYears || "da verificare"} ${compared.batteryWarrantyYears ? "anni" : ""}. Sostituzione: ${compared.batteryFutureReplacementModelled ? "compresa come costo futuro configurato" : "NON conteggiata"}.`
+    : `Battery included in Hybrid purchase price. Expected life: ${compared.batteryExpectedLifeYears || "unverified"} ${compared.batteryExpectedLifeYears ? "years" : ""}; warranty: ${compared.batteryWarrantyYears || "unverified"} ${compared.batteryWarrantyYears ? "years" : ""}. Future replacement: ${compared.batteryFutureReplacementModelled ? "modelled as configured" : "NOT modelled"}.`, y);
   if (compared.warnings.length) for (const warning of compared.warnings) y = paragraph(warning, y, 7);
   y += 4;
   head(it ? "Prodotti selezionati per confronto" : "Compared products", y, 9); y += 8;

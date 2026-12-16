@@ -205,3 +205,69 @@ test("Difference label stays blank until both A and B products have been chosen"
   const panel = requireSource("HybridComparisonPanel.jsx");
   assert.match(panel, /row.standardProduct && row.hybridProduct \? euro\(row.hybridPrice - row.standardPrice/);
 });
+
+test("Molinaro 11-year service term is primary NPV; 10/15 years remain reference scenarios", () => {
+  const p = fixture();
+  const c = compareHybridSolutions(p);
+  assert.equal(c.ready, true, c.issues.join(" "));
+  assert.equal(c.projectYears, 11);
+  assert.equal(c.projectProjection.years, 11);
+  assert.equal(c.projectProjection.cashFlowRows.length, 11);
+  assert.deepEqual(c.projections.map(x => x.years), [11, 10, 15]);
+  assert.ok(c.projectProjection.npv > c.projections.find(x => x.years === 10).npv);
+  assert.ok(c.projectProjection.npv < c.projections.find(x => x.years === 15).npv);
+  const old = c.projectProjection.npv;
+  p.assumptions.financingPeriod = 5; // should not change NPV investment horizon
+  assert.equal(compareHybridSolutions(p).projectProjection.npv, old);
+  p.assumptions.serviceAgreementPeriod = 12;
+  assert.equal(compareHybridSolutions(p).projectYears, 12);
+  assert.equal(compareHybridSolutions(p).projectProjection.cashFlowRows.length, 12);
+  p.assumptions.serviceAgreementPeriod = 10;
+  assert.deepEqual(compareHybridSolutions(p).projections.map(x => x.years), [10, 15], "No repeated 10-year horizon");
+});
+
+test("Battery initial purchase is included; life and warranty are disclosed and replacement is required if life ends during project", () => {
+  const p = fixture();
+  const unknown = compareHybridSolutions(p);
+  assert.equal(unknown.ready, true);
+  assert.equal(unknown.batteryExpectedLifeYears, 0);
+  assert.equal(unknown.batteryWarrantyYears, 0);
+  assert.ok(unknown.warnings.some(x => /Vita utile batteria non documentata/.test(x)));
+  assert.ok(unknown.warnings.some(x => /Garanzia batteria non documentata/.test(x)));
+  p.hybridComparison.batteryExpectedLifeYears = 7;
+  p.hybridComparison.batteryWarrantyYears = 5;
+  const incomplete = compareHybridSolutions(p);
+  assert.equal(incomplete.ready, false);
+  assert.ok(incomplete.issues.some(x => /inferiore alla durata del progetto/.test(x)));
+  const blockedDoc = new jsPDF();
+  assert.equal(appendHybridComparisonPdfPage(blockedDoc, p), false, "Cannot export a known-short-lived battery without a replacement plan");
+  p.hybridComparison.batteryReplacementYear = 7;
+  p.hybridComparison.batteryReplacementCostPerUnit = 80;
+  const complete = compareHybridSolutions(p);
+  assert.equal(complete.ready, true, complete.issues.join(" "));
+  assert.equal(complete.batteryExpectedLifeYears, 7);
+  assert.equal(complete.batteryWarrantyYears, 5);
+  assert.equal(complete.batteryFutureReplacementModelled, true);
+  assert.equal(complete.projectProjection.cashFlowRows[6].batteryRenewal, 34 * 80);
+  assert.ok(complete.projectProjection.npv < unknown.projectProjection.npv);
+  assert.ok(Math.abs((unknown.projectProjection.npv - complete.projectProjection.npv) - (34 * 80 / 1.05 ** 7)) < 0.01);
+});
+
+test("PDF header uses safe ASCII difference label and highlights actual 11-year NPV and unknown battery life", () => {
+  const p = fixture();
+  const doc = new jsPDF();
+  assert.equal(appendHybridComparisonPdfPage(doc, p), true);
+  const raw = doc.output();
+  assert.match(raw, /B - A/, "No unsupported Unicode minus in comparison PDF heading");
+  assert.doesNotMatch(raw, /B"A/);
+  assert.match(raw, /11 anni/, "Project horizon appears in rendered PDF content");
+  assert.match(raw, /VAN PERIODO PROGETTO/);
+  assert.match(raw, /Vita attesa/);
+  assert.match(raw, /da verificare/);
+  assert.match(raw, /NPV 10/);
+  assert.match(raw, /NPV 15/);
+  const ui = fs.readFileSync(new URL("./HybridComparisonPanel.jsx", import.meta.url), "utf8");
+  assert.match(ui, /data-project-term-npv/);
+  assert.match(ui, /batteryExpectedLifeYears/);
+  assert.match(ui, /batteryWarrantyYears/);
+});
