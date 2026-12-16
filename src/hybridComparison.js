@@ -52,17 +52,16 @@ export function hybridComparisonSelectionRows(project = {}) {
   const byId = new Map((project.catalogue?.led || []).map((product) => [product.id, product]));
   return eligibleComparisonGroups(project).map(({ group, selectedProduct }) => {
     const baseHybrid = Boolean(selectedProduct.hybrid);
-    const standardProduct = baseHybrid
-      ? byId.get(alternativeIds[group.id]) || null
-      : selectedProduct;
-    const hybridProduct = baseHybrid
-      ? selectedProduct
-      : byId.get(hybridIds[group.id]) || selectedProduct;
+    const standardProduct = byId.get(alternativeIds[group.id]) || (baseHybrid ? null : selectedProduct);
+    const hybridProduct = byId.get(hybridIds[group.id]) || (baseHybrid ? selectedProduct : standardProduct);
     const hybridSelected = Boolean(hybridProduct?.hybrid);
     const priceOverride = group.projectLedPrice == null ? null : positive(group.projectLedPrice);
-    const standardPrice = baseHybrid ? positive(standardProduct?.salesPrice) : priceOverride ?? positive(standardProduct?.salesPrice);
-    const hybridPrice = baseHybrid ? priceOverride ?? positive(hybridProduct?.salesPrice)
-      : hybridSelected ? positive(hybridProduct?.salesPrice) : standardPrice;
+    const standardPrice = standardProduct?.id === selectedProduct.id
+      ? priceOverride ?? positive(standardProduct?.salesPrice)
+      : positive(standardProduct?.salesPrice);
+    const hybridPrice = hybridProduct?.id === selectedProduct.id
+      ? priceOverride ?? positive(hybridProduct?.salesPrice)
+      : positive(hybridProduct?.salesPrice);
     return {
       group,
       groupId: group.id,
@@ -121,13 +120,14 @@ export function compareHybridSolutions(project = {}) {
     }
     if (!row.standardProductId || row.standardProduct.hybrid ||
         !sameCategory(row.standardProduct, row.selectedProduct) ||
-        (row.baseHybrid && !standardAlternatives(project, row.selectedProduct).some((item) => item.id === row.standardProductId))) {
+        (row.standardProduct.id !== row.selectedProduct.id &&
+         !standardAlternatives(project, row.selectedProduct).some((item) => item.id === row.standardProductId))) {
       issues.push(`Il prodotto LED di rete per "${row.name}" non è compatibile o attivo.`);
       continue;
     }
     if (!row.hybridProduct || !sameCategory(row.hybridProduct, row.selectedProduct) ||
-        (!row.baseHybrid && row.hybridSelected &&
-          !hybridAlternatives(project, row.selectedProduct).some((item) => item.id === row.hybridProductId))) {
+        (row.hybridSelected && row.hybridProduct.id !== row.selectedProduct.id &&
+         !hybridAlternatives(project, row.selectedProduct).some((item) => item.id === row.hybridProductId))) {
       issues.push(`Il prodotto Hybrid scelto per "${row.name}" non è compatibile o attivo.`);
       continue;
     }
@@ -149,7 +149,7 @@ export function compareHybridSolutions(project = {}) {
     return {
       ...group, proposedProductId: row.standardProductId,
       projectLedWattage: row.projectWattage,
-      projectLedPrice: row.baseHybrid ? null : group.projectLedPrice,
+      projectLedPrice: row.standardProductId === group.proposedProductId ? group.projectLedPrice : null,
     };
   });
   const hybridGroups = (project.groups || []).map((group) => {
@@ -158,7 +158,7 @@ export function compareHybridSolutions(project = {}) {
     return {
       ...group, proposedProductId: row.hybridProductId,
       projectLedWattage: row.projectWattage,
-      projectLedPrice: row.baseHybrid ? group.projectLedPrice : row.hybridSelected ? null : group.projectLedPrice,
+      projectLedPrice: row.hybridProductId === group.proposedProductId ? group.projectLedPrice : null,
     };
   });
   const standardProject = { ...project, assumptions, groups: standardGroups };
