@@ -95,7 +95,7 @@ const workflow = [
   ["report", "report"],
 ];
 const agentWorkflow = workflow.filter(([id]) => id !== "pricing");
-const agentAllowedViews = new Set([...agentWorkflow.map(([id]) => id), "projects"]);
+const agentAllowedViews = new Set([...agentWorkflow.map(([id]) => id), "projects", "hybridComparison"]);
 const RATE_PROFILES = [
   { id: "municipality", label: "Municipality / Comune", annualRate: 4.8 },
   { id: "standard_eur", label: "Standard EUR", annualRate: 5.5 },

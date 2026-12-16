@@ -2,7 +2,7 @@ const PREFIX = "vimalux-navigation-v2";
 export const ADMIN_VIEWS = new Set([
   "customer", "existing", "solution", "additionalCosts", "pricing", "assumptions",
   "business", "report", "orderList", "crm", "datek", "partnerReports", "projects",
-  "catalogue", "admin", "internalReport",
+  "catalogue", "admin", "internalReport", "hybridComparison",
 ]);
 
 export function navigationKey(userId, projectId) {
