@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { compareHybridSolutions, hybridComparisonGroups, standardAlternatives } from "./hybridComparison.js";
+import { compareHybridSolutions, hybridComparisonSelectionRows, standardAlternatives, hybridAlternatives } from "./hybridComparison.js";
 
 const fmt = (v, language = "it", digits = 0) => {
   if (v == null || !Number.isFinite(Number(v))) return "—";
@@ -13,41 +13,57 @@ const euro = (v, lang) => Number.isFinite(Number(v)) ? `${fmt(v, lang, 0)} €` 
 export default function HybridComparisonPanel({ p, update, readOnly = false }) {
   const language = p.language || "it";
   const it = language === "it";
-  const hybridGroups = useMemo(() => hybridComparisonGroups(p), [p]);
+  const comparisonRows = useMemo(() => hybridComparisonSelectionRows(p), [p]);
   const comparison = useMemo(() => compareHybridSolutions(p), [p]);
-  if (!hybridGroups.length) return null;
+  if (!comparisonRows.length || !p.catalogue?.led?.some((item) => item?.hybrid)) return null;
   const config = p.hybridComparison || {};
   const alternativeIds = config.alternativeProductIds || {};
+  const hybridIds = config.hybridProductIds || {};
   const updateConfig = (patch) => update(["hybridComparison"], { ...config, ...patch });
-  const selectedProduct = (groupId, productId) => updateConfig({
+  const selectedStandard = (groupId, productId) => updateConfig({
     alternativeProductIds: { ...alternativeIds, [groupId]: productId },
   });
+  const selectedHybrid = (groupId, productId) => updateConfig({
+    hybridProductIds: { ...hybridIds, [groupId]: productId },
+  });
   const setNumeric = (key, value) => updateConfig({ [key]: Number(value) || 0 });
-  const itemCount = hybridGroups.reduce((sum, { group }) => sum + Number(group.quantity || 0), 0);
+  const itemCount = comparison.hybridCount;
   return <section className="card" data-hybrid-comparison>
     <h2>{it ? "Confronto economico · Smart LED vs Hybrid Solar/Grid" : "Economic comparison · Smart LED vs Hybrid Solar/Grid"}</h2>
     <p className="hint">{it
-      ? "Scenari sullo stesso impianto e con gli stessi parametri illuminotecnici, CLO e PowerAiD. Selezionare per ogni gruppo ibrido un'alternativa LED alimentata solo da rete. Nessuna modifica viene applicata ai prodotti del Business Case."
-      : "Both scenarios use the same site, configured lighting wattage, CLO and PowerAiD. Choose a grid-only LED alternative for each hybrid group. The Business Case product selections are not changed."}</p>
+      ? "Ogni gruppo in sostituzione viene mostrato con due prodotti: A = Smart LED da rete; B = Hybrid Smart oppure lo stesso LED di rete. Scegliere per ogni gruppo la coppia da confrontare; i gruppi non ibridi possono restare identici. Non cambia il Business Case originale."
+      : "Each replacement group has two products: A = grid Smart LED, B = Hybrid Smart or unchanged grid LED. Choose the pair for each group. The original Business Case remains unchanged."}</p>
     <p className="hint"><strong>{it ? "Batteria inclusa:" : "Battery included:"}</strong> {it
       ? "il prezzo dell'apparecchio ibrido comprende già la batteria. Nessun CAPEX batteria aggiuntivo viene conteggiato."
       : "the hybrid luminaire price already includes the battery. No separate upfront battery CAPEX is added."}</p>
 
     <div className="table-scroll"><table><thead><tr>
-      <th>{it ? "Gruppo" : "Group"}</th>
+      <th>{it ? "Gruppo da sostituire" : "Replacement group"}</th>
       <th>{it ? "Qtà" : "Qty"}</th>
-      <th>{it ? "Ibrido selezionato" : "Selected hybrid"}</th>
-      <th>{it ? "Alternativa LED di rete" : "Grid LED alternative"}</th>
-    </tr></thead><tbody>{hybridGroups.map(({ group, hybridProduct }) => {
-      const alternatives = standardAlternatives(p, hybridProduct);
-      return <tr key={group.id}>
-        <td>{group.name || group.id}</td>
-        <td>{fmt(group.quantity, language)}</td>
-        <td>{hybridProduct.model || hybridProduct.name || hybridProduct.id} · {fmt(hybridProduct.salesPrice, language)} €</td>
-        <td><select aria-label={`LED alternativa ${group.name || group.id}`} value={alternativeIds[group.id] || ""} disabled={readOnly} onChange={(e) => selectedProduct(group.id, e.target.value)}>
-          <option value="">{it ? "Selezionare il prodotto di rete" : "Choose grid-only product"}</option>
-          {alternatives.map((item) => <option value={item.id} key={item.id}>{item.model || item.name || item.id} · {fmt(item.wattage, language)} W · {fmt(item.salesPrice, language)} €</option>)}
-        </select></td>
+      <th>{it ? "A · Smart LED rete" : "A · Grid Smart LED"}</th>
+      <th>{it ? "B · Hybrid Smart / stessa rete" : "B · Hybrid Smart / same grid"}</th>
+      <th>{it ? "W progetto" : "Configured W"}</th>
+    </tr></thead><tbody>{comparisonRows.map((row) => {
+      const standardOptions = standardAlternatives(p, row.selectedProduct);
+      const hybridOptions = hybridAlternatives(p, row.selectedProduct);
+      return <tr key={row.groupId}>
+        <td>{row.name}</td>
+        <td>{fmt(row.quantity, language)}</td>
+        <td>{row.baseHybrid
+          ? <select aria-label={`A Smart LED ${row.name}`} value={alternativeIds[row.groupId] || ""} disabled={readOnly} onChange={(e) => selectedStandard(row.groupId, e.target.value)}>
+            <option value="">{it ? "Selezionare LED di rete" : "Select grid-only LED"}</option>
+            {standardOptions.map((product) => <option value={product.id} key={product.id}>{product.model || product.name || product.id} · {fmt(product.wattage, language)} W · {fmt(product.salesPrice, language)} €</option>)}
+          </select>
+          : <span>{row.standardProductName} · {fmt(row.standardPrice, language)} €</span>
+        }</td>
+        <td>{row.baseHybrid
+          ? <span>{row.hybridProductName} · {fmt(row.hybridPrice, language)} €</span>
+          : <select aria-label={`B Hybrid ${row.name}`} value={hybridIds[row.groupId] || ""} disabled={readOnly} onChange={(e) => selectedHybrid(row.groupId, e.target.value)}>
+            <option value="">{it ? "Stesso LED rete (nessuna differenza)" : "Same grid LED (no change)"}</option>
+            {hybridOptions.map((product) => <option value={product.id} key={product.id}>{product.model || product.name || product.id} · {fmt(product.wattage, language)} W · {fmt(product.salesPrice, language)} €</option>)}
+          </select>
+        }</td>
+        <td>{fmt(row.projectWattage, language)} W</td>
       </tr>;
     })}</tbody></table></div>
 
