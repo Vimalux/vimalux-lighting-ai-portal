@@ -49,20 +49,14 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
       return <tr key={row.groupId}>
         <td>{row.name}</td>
         <td>{fmt(row.quantity, language)}</td>
-        <td>{row.baseHybrid
-          ? <select aria-label={`A Smart LED ${row.name}`} value={alternativeIds[row.groupId] || ""} disabled={readOnly} onChange={(e) => selectedStandard(row.groupId, e.target.value)}>
-            <option value="">{it ? "Selezionare LED di rete" : "Select grid-only LED"}</option>
-            {standardOptions.map((product) => <option value={product.id} key={product.id}>{product.model || product.name || product.id} · {fmt(product.wattage, language)} W · {fmt(product.salesPrice, language)} €</option>)}
-          </select>
-          : <span>{row.standardProductName} · {fmt(row.standardPrice, language)} €</span>
-        }</td>
-        <td>{row.baseHybrid
-          ? <span>{row.hybridProductName} · {fmt(row.hybridPrice, language)} €</span>
-          : <select aria-label={`B Hybrid ${row.name}`} value={hybridIds[row.groupId] || ""} disabled={readOnly} onChange={(e) => selectedHybrid(row.groupId, e.target.value)}>
-            <option value="">{it ? "Stesso LED rete (nessuna differenza)" : "Same grid LED (no change)"}</option>
-            {hybridOptions.map((product) => <option value={product.id} key={product.id}>{product.model || product.name || product.id} · {fmt(product.wattage, language)} W · {fmt(product.salesPrice, language)} €</option>)}
-          </select>
-        }</td>
+        <td><select aria-label={`A Smart LED ${row.name}`} value={row.standardProductId} disabled={readOnly} onChange={(e) => selectedStandard(row.groupId, e.target.value)}>
+          <option value="">{it ? "Selezionare LED di rete" : "Select grid-only LED"}</option>
+          {standardOptions.map((product) => <option value={product.id} key={product.id}>{product.model || product.name || product.id} · {fmt(product.wattage, language)} W · {fmt(product.salesPrice, language)} €</option>)}
+        </select></td>
+        <td><select aria-label={`B Hybrid ${row.name}`} value={hybridIds[row.groupId] || (row.baseHybrid ? row.selectedProduct.id : "__same__")} disabled={readOnly} onChange={(e) => selectedHybrid(row.groupId, e.target.value)}>
+          <option value="__same__">{it ? "Stesso LED di A (senza Hybrid)" : "Same LED as A (no Hybrid)"}</option>
+          {hybridOptions.map((product) => <option value={product.id} key={product.id}>{product.model || product.name || product.id} · {fmt(product.wattage, language)} W · {fmt(product.salesPrice, language)} €</option>)}
+        </select></td>
         <td>{fmt(row.projectWattage, language)} W</td>
       </tr>;
     })}</tbody></table></div>
