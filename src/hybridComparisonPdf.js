@@ -1,4 +1,5 @@
 import { compareHybridSolutions } from "./hybridComparison.js";
+import { jsPDF } from "jspdf";
 
 const format = (n, digits = 0) => Number.isFinite(Number(n))
   ? new Intl.NumberFormat("it-IT", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(n))
@@ -79,4 +80,14 @@ export function appendHybridComparisonPdfPage(doc, project) {
     ? "Studio preliminare soggetto a conferma fotometrica, producibilità solare invernale, degrado, prezzo finale, garanzia batterie e condizioni di finanziamento. Nessuna autorizzazione commerciale implicita."
     : "Preliminary estimate subject to photometric verification, winter solar yield, degradation, price confirmation, battery warranty and financing terms. Not an approved commercial offer.", Math.max(y + 5, 240), 7);
   return true;
+}
+
+
+// Standalone export; only accessible from the dedicated Comparison menu.
+export function generateHybridComparisonPdf(project, { save = true } = {}) {
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  if (!appendHybridComparisonPdfPage(doc, project)) return null;
+  doc.deletePage(1);
+  if (save) doc.save(`VIMALUX_Confronto_LED_Hybrid_${project.project?.businessCaseId || "Business_Case"}.pdf`);
+  return doc;
 }
