@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { jsPDF } from "jspdf";
 import { defaultProject } from "./model.js";
 import { compareHybridSolutions, standardAlternatives } from "./hybridComparison.js";
@@ -48,14 +49,17 @@ test("Molinaro 45 lights: only the 34 Hybrid lamps change between comparables", 
   assert.equal(c.ready, true, c.issues?.join(" "));
   assert.equal(c.hybridCount, 34);
   assert.equal(c.totalLuminaires, 45);
-  assert.equal(c.rows.length, 1);
+  assert.equal(c.rows.length, 2, "All 45 replacement luminaires must appear in both scenarios");
   assert.equal(c.rows[0].projectWattage, 52);
   assert.equal(c.rows[0].quantity, 34);
+  assert.equal(c.rows[1].quantity, 11);
+  assert.equal(c.rows[1].hybridSelected, false, "11 regular LED luminaires stay unchanged");
   assert.ok(c.annualGridSavingKwh > 0);
   assert.equal(c.standard.hybridSolarSavingKwh, 0);
   assert.ok(c.hybrid.hybridSolarSavingKwh > 0);
-  assert.ok(Math.abs(c.standard.ledKwh - c.hybrid.ledKwh) < 1e-8);
-  assert.ok(Math.abs(c.annualGridSavingKwh - c.hybrid.hybridSolarSavingKwh) < 1e-8);
+  assert.equal(c.rows[0].standardWattage, 50);
+  assert.equal(c.rows[0].hybridWattage, 52);
+  assert.ok(Math.abs(c.annualGridSavingKwh - (c.standard.finalKwh - c.hybrid.finalKwh)) < 1e-8);
   assert.ok(Math.abs(c.capexPremium - 34 * (290 - 150)) < 0.01);
   assert.ok(Math.abs(c.annualGridSavingEUR - c.annualGridSavingKwh * 0.34) < 0.01);
   assert.equal(c.batteryIncludedAtPurchase, true);
@@ -107,3 +111,52 @@ test("Comparison PDF page appears only after both scenarios have validated price
   assert.equal(appendHybridComparisonPdfPage(doc, p), false);
   assert.equal(doc.getNumberOfPages(), 2);
 });
+
+test("Per-row A/B wattage overrides give independently calculated consumption without altering the underlying case", () => {
+  const p = fixture();
+  const old = structuredClone(p);
+  const c0 = compareHybridSolutions(p);
+  p.hybridComparison.standardWattages = { molinaro34: 52 };
+  const same = compareHybridSolutions(p);
+  assert.ok(Math.abs(same.standard.ledKwh - same.hybrid.ledKwh) < 1e-8);
+  assert.ok(Math.abs(same.annualGridSavingKwh - same.hybrid.hybridSolarSavingKwh) < 1e-8);
+  assert.notEqual(c0.standard.ledKwh, same.standard.ledKwh);
+  assert.equal(old.hybridComparison.standardWattages, undefined);
+});
+
+test("Comparison selects both A grid and B hybrid independently, including starting from standard LED", () => {
+  const p = fixture();
+  p.groups[0].proposedProductId = "grid-50";
+  p.groups[0].projectLedWattage = 50;
+  p.hybridComparison.alternativeProductIds = {};
+  p.hybridComparison.hybridProductIds = { molinaro34: "hybrid-55" };
+  const c = compareHybridSolutions(p);
+  assert.equal(c.ready, true, c.issues.join(" "));
+  assert.equal(c.hybridCount, 34);
+  assert.equal(c.rows[0].standardProductId, "grid-50");
+  assert.equal(c.rows[0].hybridProductId, "hybrid-55");
+  assert.equal(c.rows[0].standardWattage, 50);
+  assert.equal(c.rows[0].hybridWattage, 55);
+  assert.equal(c.rows[1].standardProductId, "grid-30");
+  assert.equal(c.rows[1].hybridProductId, "grid-30");
+  assert.equal(c.rows[1].hybridSelected, false);
+});
+
+test("Comparison is a dedicated main workflow tab, not embedded into the standard Solution or Report pages", () => {
+  const app = requireSource("App.jsx");
+  assert.match(app, /data-intelligence-view="hybridComparison"/);
+  assert.match(app, /view === "hybridComparison" &&/);
+  const solution = app.match(/view === "solution" && ([\s\S]*?)\}\{view === "additionalCosts"/)?.[1] || "";
+  assert.doesNotMatch(solution, /HybridComparisonPanel/);
+  const report = app.match(/view === "report" && ([\s\S]*?)\}\{/)?[1] || "";
+  assert.doesNotMatch(report, /HybridComparisonPanel/);
+  const reportSource = requireSource("report.js");
+  assert.doesNotMatch(reportSource, /appendHybridComparisonPdfPage/);
+});
+
+function requireSource(file) {
+  return requireSourceFile(new URL(file, import.meta.url));
+}
+function requireSourceFile(url) {
+  return fs.readFileSync(url, "utf8");
+}
