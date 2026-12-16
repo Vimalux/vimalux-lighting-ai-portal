@@ -27,6 +27,10 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
   const selectedHybrid = (groupId, productId) => updateConfig({
     hybridProductIds: { ...hybridIds, [groupId]: productId },
   });
+  const setWattage = (kind, groupId, value) => {
+    const key = kind === "standard" ? "standardWattages" : "hybridWattages";
+    updateConfig({ [key]: { ...(config[key] || {}), [groupId]: Number(value) || 0 } });
+  };
   const setNumeric = (key, value) => updateConfig({ [key]: Number(value) || 0 });
   const itemCount = comparison.hybridCount;
   return <section className="card" data-hybrid-comparison>
@@ -43,7 +47,9 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
       <th>{it ? "Qtà" : "Qty"}</th>
       <th>{it ? "A · Smart LED rete" : "A · Grid Smart LED"}</th>
       <th>{it ? "B · Hybrid Smart / stessa rete" : "B · Hybrid Smart / same grid"}</th>
-      <th>{it ? "W progetto" : "Configured W"}</th>
+      <th>{it ? "A · W" : "A · W"}</th>
+      <th>{it ? "B · W" : "B · W"}</th>
+      <th>{it ? "Extra prezzo / pz" : "Extra unit price"}</th>
     </tr></thead><tbody>{comparisonRows.map((row) => {
       const standardOptions = standardAlternatives(p, row.selectedProduct);
       const hybridOptions = hybridAlternatives(p, row.selectedProduct);
@@ -58,7 +64,9 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
           <option value="__same__">{it ? "Stesso LED di A (senza Hybrid)" : "Same LED as A (no Hybrid)"}</option>
           {hybridOptions.map((product) => <option value={product.id} key={product.id}>{product.model || product.name || product.id} · {fmt(product.wattage, language)} W · {fmt(product.salesPrice, language)} €</option>)}
         </select></td>
-        <td>{fmt(row.projectWattage, language)} W</td>
+        <td><input aria-label={`A W ${row.name}`} type="number" step="1" min="1" style={{ width: 75 }} value={config.standardWattages?.[row.groupId] || row.standardWattage || ""} disabled={readOnly || !row.standardProduct} onChange={(e) => setWattage("standard", row.groupId, e.target.value)} /></td>
+        <td><input aria-label={`B W ${row.name}`} type="number" step="1" min="1" style={{ width: 75 }} value={config.hybridWattages?.[row.groupId] || row.hybridWattage || ""} disabled={readOnly || !row.hybridProduct} onChange={(e) => setWattage("hybrid", row.groupId, e.target.value)} /></td>
+        <td>{euro(row.hybridPrice - row.standardPrice, language)}</td>
       </tr>;
     })}</tbody></table></div>
 
