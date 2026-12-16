@@ -13,8 +13,11 @@ import { contractReportResult } from "./contractReportHorizon.js";
 import { selectedPartnerEquipment } from "./partnerEquipment.js";
 import { localizePdfReportText } from "./pdfReportCopy.js";
 import { customerReportT } from "./customerReportCopy.js";
+import { unverifiedProductPrices } from "./productPriceGuard.js";
 
 export function generateCustomerPdf(project, result, options = {}) {
+  const priceIssues = unverifiedProductPrices(project);
+  if (priceIssues.length) throw new Error(`Customer PDF blocked: unverified project product prices in ${priceIssues.map((issue) => issue.groupName).join(", ")}. Confirm or reset prices in Project Pricing.`);
   result = contractReportResult(result);
   const lang = project.language;
   const t = useT(lang);
