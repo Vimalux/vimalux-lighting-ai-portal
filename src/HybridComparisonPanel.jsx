@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { compareHybridSolutions, hybridComparisonSelectionRows, standardAlternatives, hybridAlternatives } from "./hybridComparison.js";
+import { generateHybridComparisonPdf } from "./hybridComparisonPdf.js";
 
 const fmt = (v, language = "it", digits = 0) => {
   if (v == null || !Number.isFinite(Number(v))) return "—";
@@ -83,6 +84,7 @@ export default function HybridComparisonPanel({ p, update, readOnly = false }) {
     {comparison.issues.length > 0 && <p className="hint" role="status" style={{ color: "#b42318" }}>{comparison.issues.join(" · ")}</p>}
     {comparison.warnings.map((message, index) => <p className="hint" key={index} style={{ color: "#855d09" }}>{message}</p>)}
     {comparison.ready && <>
+      <button type="button" className="primary" data-export-hybrid-pdf onClick={() => generateHybridComparisonPdf(p)}>{it ? "Scarica confronto A/B in PDF" : "Download A/B comparison PDF"}</button>
       <div className="kpis" style={{ marginTop: 14 }}>
         <div className="kpi"><span>{it ? "Armature ibride valutate" : "Hybrid luminaires compared"}</span><strong>{fmt(itemCount, language)}</strong></div>
         <div className="kpi"><span>{it ? "Extra CAPEX Hybrid (batteria inclusa)" : "Extra Hybrid CAPEX (battery included)"}</span><strong>{euro(comparison.capexPremium, language)}</strong></div>
