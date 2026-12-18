@@ -1,6 +1,7 @@
 import { calculateBusinessCase } from "./calculations.js";
 import { buildBusinessCaseSnapshot } from "./businessCaseSync.js";
 import { buildCrmInternalFinancials } from "./crmInternalFinancials.js";
+import { syncManualIdentity } from "./manualIdentitySync.js";
 
 const stableUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const placeholderProjectNames = new Set(["nuovo progetto", "new project", "nyt projekt"]);
@@ -113,6 +114,8 @@ export async function persistIntelligenceProject(client, project, profile) {
     }
   }
 
+  await syncManualIdentity(client, project, profile, caseId);
+  delete payload.manualIdentityEdit;
   const saved = await client.rpc("save_business_case_intelligence", {
     case_id: caseId,
     project_payload: payload,

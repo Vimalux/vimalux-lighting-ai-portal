@@ -72,6 +72,7 @@ import {
   supabaseConfigured,
 } from "./supabase.js";
 import { isStableBusinessCaseLink } from "./businessCaseTransport.js";
+import { markManualIdentityEdit } from "./manualIdentitySync.js";
 import { dedupeProjects } from "./projectDeduplication.js";
 import { isArchivedProject } from "./projectVisibility.js";
 import { preferredProject, supersededByLabel } from "./projectSuccessor.js";
@@ -615,7 +616,7 @@ export default function App() {
         next = setPath(next, ["assumptions", "interestRateSnapshot"], { profileId: normalized, annualRate: profile?.annualRate ?? numberValue(next.assumptions.interestRate), capturedAt: changedAt });
       }
       if (path[0] === "assumptions" && path[1] === "interestRate") next = setPath(next, ["assumptions", "interestRateSnapshot"], { profileId: "custom", annualRate: normalized, capturedAt: changedAt });
-      return next;
+      return markManualIdentityEdit(p, next, path, changedAt);
     });
   });
   const money = (v) => formatMoney(v, project.language, project.project.currency);
