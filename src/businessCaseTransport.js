@@ -57,6 +57,7 @@ export function projectFromBusinessCaseRow(row) {
     projectLineageId,
     legacyIntelligenceId: row.legacy_intelligence_id || project.crm?.legacyIntelligenceId || "",
     customerId: row.customer_id || "",
+    identityBaseline: { customerName:crm.customer || '', projectName:crm.project || '', province:crm.province || '', region:crm.region || '', country:crm.country || '' },
     opportunityId: row.crm_opportunity_id || "",
     uniqueProjectId: row.crm_opportunity_id || "",
     businessCaseRecordId: row.id,
