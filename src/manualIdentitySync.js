@@ -6,7 +6,7 @@ export function markManualIdentityEdit(previous, next, path, changedAt) {
   const value = String(identityValues(next)[field]).trim();
   if (value === String(identityValues(previous)[field]).trim()) return next;
   const pending = previous.manualIdentityEdit;
-  return { ...next, manualIdentityEdit: { baseline:pending?.baseline || identityValues(previous), edits:{ ...(pending?.edits || {}), [field]:value }, changedAt } };
+  return { ...next, manualIdentityEdit: { baseline:pending?.baseline || previous.crm?.identityBaseline || identityValues(previous), edits:{ ...(pending?.edits || {}), [field]:value }, changedAt } };
 }
 const clients = new WeakMap();
 export async function syncManualIdentity(client, project, profile, caseId) {

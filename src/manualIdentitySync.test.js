@@ -29,3 +29,9 @@ test('rejected identity edits are not acknowledged or silently retried as succes
   await assert.rejects(syncManualIdentity(client,changed,{id:'admin'},'case'),/identity changed/);
   assert.equal(count,2);
 });
+test('location edits compare the CRM baseline even when Intelligence supplied a display fallback',()=>{
+  const before=project();before.crm.identityBaseline={...before.customer,customerName:'Customer',projectName:'Project',country:''};
+  const changed=markManualIdentityEdit(before,{...before,customer:{...before.customer,country:'Danmark'}},['customer','country'],'1');
+  assert.equal(changed.manualIdentityEdit.baseline.country,'');
+  assert.equal(changed.manualIdentityEdit.edits.country,'Danmark');
+});
