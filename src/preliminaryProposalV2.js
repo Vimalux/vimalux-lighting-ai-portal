@@ -311,6 +311,7 @@ export function generatePdf(row, version) {
       [it ? "Controllo connesso" : "Connected control", scope.connected],
       ["CMS", project.solution?.cmsEnabled ? (it ? "Monitoraggio, allarmi e gestione remota" : "Monitoring, alarms and remote management") : (it ? "Non incluso" : "Not included")],
       ["Adaptive Dimming", scope.adaptive],
+      ...scope.adaptiveNoteRows,
       ...(project.solution?.powerAidEnabled ? [[it ? "PowerAiD - Energy Savings as a Service" : "PowerAiD - Energy Savings as a Service", it
         ? `Quota stimata ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del risparmio incrementale AD verificato. Importo annuo nel piano = acconto indicativo; conguaglio annuale su kWh e prezzo energia concordato. Nessun risparmio AD garantito in assenza di misura.`
         : `Estimated ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of verified incremental AD saving. Annual amount shown is indicative advance; yearly true-up against measured kWh and agreed energy tariff. Not a fixed fee or guaranteed saving.`]] : []),
