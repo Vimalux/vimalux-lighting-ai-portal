@@ -14,7 +14,7 @@ function project({ retain=false, configured=55, ad=true }={}) {
   const p=defaultProject({applyStoredDefaults:false});
   p.language="it";
   p.solution={...p.solution,retainExistingFixedDimming:retain,smartEnabled:true,cmsEnabled:true,powerAidEnabled:ad,
-    noLcuInstallationFee:true,cmsPortfolioPricingReferenceLuminaires:20000,freePilotTrafficSensor:true,powerAidOptionalAddOn:true};
+    noLcuInstallationFee:true,cmsPortfolioPricingReferenceLuminaires:20000,freePilotTrafficSensor:true,powerAidOptionalAddOn:true,powerAidVariableReconciliationEnabled:true};
   p.assumptions={...p.assumptions,operatingHours:4200,energyPrice:.26,energyEscalation:2,cloPercent:10,powerAidPercent:40,
     powerAidCustomerFeePercent:20,powerAidSupplierSharePercent:70,existingMaintenance:25,newMaintenance:5,
     serviceAgreementPeriod:11,contractYears:11,analysisPeriod:11,dealType:"cash",discountRate:5};
@@ -81,14 +81,14 @@ test("PowerAiD is optional and its fee disappears when switched off",()=>{
 test("pilot terms and report labels include safeguards and no blank Planner page",()=>{
   const r=calculateBusinessCase(project({retain:true,configured:52}),{publish:false});
   const scope=proposalSolutionScope(r,{},"it");
-  assert.ok(scope.pilotRows.some(x=>/20\\.000/.test(x[1])));
-  assert.ok(scope.pilotRows.some(x=>/sensore di traffico/.test(x[1])));
-  assert.ok(scope.pilotRows.some(x=>/0 EUR\\/nodo/.test(x[1])));
+  assert.ok(scope.pilotRows.some(x=>x[1].includes("20.000")));
+  assert.ok(scope.pilotRows.some(x=>x[1].includes("sensore di traffico")));
+  assert.ok(scope.pilotRows.some(x=>x[1].includes("0 EUR/nodo")));
   const pdf=readFileSync(new URL("../src/preliminaryProposalV2.js",import.meta.url),"utf8");
   const cap=readFileSync(new URL("../src/capexProposalPage.js",import.meta.url),"utf8");
-  assert.match(pdf,/plannerClose/);
-  assert.doesNotMatch(pdf,/beginSection\\(it \\? "Passaggio a VIMALUX Planner"/);
-  assert.match(pdf,/scope\\.pilotRows/);
-  assert.match(pdf,/conguaglio annuo/);
-  assert.match(cap,/W nom\\.\\/config\\./);
+  assert.ok(pdf.includes("plannerClose"));
+  assert.ok(!pdf.includes('beginSection(it ? "Passaggio a VIMALUX Planner"'));
+  assert.ok(pdf.includes("scope.pilotRows"));
+  assert.ok(pdf.includes("conguaglio annuo"));
+  assert.ok(cap.includes("W nom./config."));
 });
