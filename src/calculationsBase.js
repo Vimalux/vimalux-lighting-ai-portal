@@ -22,6 +22,9 @@ export function calculateBusinessCase(project) {
   const cmsEnabled = smartEnabled && Boolean(project.solution.cmsEnabled);
   const powerAidEnabled = cmsEnabled && Boolean(project.solution.powerAidEnabled);
   const retainExistingFixedDimming = project.solution.retainExistingFixedDimming === true;
+  // Existing signed service agreements remain fixed unless Shared Savings
+  // reconciliation is explicitly enabled on this Business Case.
+  const powerAidVariableReconciliationEnabled = project.solution.powerAidVariableReconciliationEnabled === true;
   const proposalPilot = {
     noLcuInstallationFee: project.solution.noLcuInstallationFee === true,
     cmsVolumeBasis: positive(project.solution.cmsPortfolioPricingReferenceLuminaires),
@@ -158,7 +161,9 @@ export function calculateBusinessCase(project) {
   // Forecast the result-based PowerAiD service as a percentage of the verified-value
   // estimate. Energy-price escalation changes the forecast fee; invoices remain
   // provisional until the agreed annual measurement and reconciliation.
-  const powerAidContractRevenue = escalatingTotal(powerAidCustomerFee, a.energyEscalation, powerAidServicePeriod);
+  const powerAidContractRevenue = powerAidVariableReconciliationEnabled
+    ? escalatingTotal(powerAidCustomerFee, a.energyEscalation, powerAidServicePeriod)
+    : powerAidCustomerFee * powerAidServicePeriod;
   const contractOpexRevenue = dealType === "noleggio_operativo" ? 0 : fixedAnnualServiceRevenue * serviceAgreementPeriod + powerAidContractRevenue;
   const powerAidSupplierContractCost = Array.from({ length: powerAidServicePeriod }, (_, index) => powerAidSupplierCost * Math.pow(1 + n(a.energyEscalation) / 100, index)).reduce((sum, value) => sum + value, 0);
   const contractOpexCost = escalatingTotal(annualOpexDirectCost, a.opexEscalation, serviceAgreementPeriod) + powerAidSupplierContractCost;
@@ -205,7 +210,8 @@ export function calculateBusinessCase(project) {
     const annualPowerAidGrossSaving = powerAidActive ? powerAidGrossSaving * energyGrowth : 0;
     const annualMaintenanceSaving = cmsActive ? maintenanceSaving : 0;
     const benefit = annualLedEnergySaving + annualCloEnergySaving + annualPowerAidGrossSaving + annualMaintenanceSaving;
-    const annualPowerAidCustomerFee = powerAidActive ? powerAidCustomerFee * energyGrowth : 0;
+    const annualPowerAidCustomerFee = powerAidActive
+      ? powerAidCustomerFee * (powerAidVariableReconciliationEnabled ? energyGrowth : 1) : 0;
     const annualPowerAidSupplierCost = powerAidActive ? powerAidSupplierCost * energyGrowth : 0;
     const fixedServiceOpex = Math.max(0, totalAnnualOpex - powerAidCustomerFee);
     const opex = fixedServiceActive ? fixedServiceOpex + annualPowerAidCustomerFee : 0;
@@ -223,7 +229,8 @@ export function calculateBusinessCase(project) {
     const fullSmartPowerAidGrossSaving = powerAidEnabled ? powerAidGrossSaving * energyGrowth : 0;
     const fullSmartMaintenanceSaving = cmsEnabled ? maintenanceSaving : 0;
     const fullSmartBenefit = annualLedEnergySaving + fullSmartCloSaving + fullSmartPowerAidGrossSaving + fullSmartMaintenanceSaving;
-    const fullSmartPowerAidFee = powerAidEnabled ? powerAidCustomerFee * energyGrowth : 0;
+    const fullSmartPowerAidFee = powerAidEnabled
+      ? powerAidCustomerFee * (powerAidVariableReconciliationEnabled ? energyGrowth : 1) : 0;
     const fullSmartOpex = fixedServiceOpex + fullSmartPowerAidFee;
     const allConfiguredSmartServicesActive = cmsActive && (!powerAidEnabled || powerAidActive);
     const fullSmartServicePayment = allConfiguredSmartServicesActive ? serviceOpex : fullSmartOpex;
@@ -249,7 +256,7 @@ export function calculateBusinessCase(project) {
   const customerDecisionStatus = npv > 0 && customerAnnualNetBenefit >= 0 ? "GO" : npv > 0 || customerAnnualNetBenefit >= 0 ? "REVIEW" : "NO_GO";
   const minimumMarginPercent = positive(a.minimumMarginPercent || 30);
   const decisionStatus = netProjectMarginPercent >= minimumMarginPercent && customerDecisionStatus === "GO" ? "GO" : netProjectMarginPercent >= 20 && customerDecisionStatus !== "NO_GO" ? "REVIEW" : "NO_GO";
-  return { proposalPilot, totalQuantity, upgradedQuantity, notUpgradedQuantity: Math.max(0, totalQuantity - upgradedQuantity), smartQuantity, lcuQuantity, retainExistingFixedDimming, installedLedKwh, retainedFixedDimmingSavingKwh, nominalSystemKwh, existingDimmingSavingKwh, baselineKwh, upgradedBaselineKwh, notUpgradedBaselineKwh, upgradedLedKwh, upgradedFinalKwh, ledKwh, ledSavingKwh, cloSavingKwh, afterCloKwh, powerAidSavingKwh, finalKwh,
+  return { proposalPilot, powerAidVariableReconciliationEnabled, totalQuantity, upgradedQuantity, notUpgradedQuantity: Math.max(0, totalQuantity - upgradedQuantity), smartQuantity, lcuQuantity, retainExistingFixedDimming, installedLedKwh, retainedFixedDimmingSavingKwh, nominalSystemKwh, existingDimmingSavingKwh, baselineKwh, upgradedBaselineKwh, notUpgradedBaselineKwh, upgradedLedKwh, upgradedFinalKwh, ledKwh, ledSavingKwh, cloSavingKwh, afterCloKwh, powerAidSavingKwh, finalKwh,
     ledCapex, ledCost, smartHardwareCapex, implementationCapex, gatewayCapex, antennaCapex, meterCapex, freight, baseCalculatedCapex, calculatedCapex, totalCapex, baseCalculatedAnnualRecurringRevenue, calculatedAnnualRecurringRevenue,
     additionalCosts, additionalCapexCost: additionalCosts.capexCost, additionalCapexSales: additionalCosts.capexSales, additionalAnnualOpexCost: additionalCosts.annualOpexCost, additionalAnnualOpexSales: additionalCosts.annualOpexSales,
     cmsOpex: cmsRevenue, cmsRevenue, gatewayOpex: gatewayRecurringRevenue, gatewayRecurringRevenue, powerAidFee: powerAidCustomerFee, powerAidGrossSavingEUR: powerAidGrossSaving, powerAidCustomerFee, powerAidCustomerNetBenefit, powerAidSupplierCost, powerAidVimaluxMargin, powerAidMarginPct, powerAidContractRevenue, powerAidSupplierContractCost, powerAidVimaluxContractMargin: powerAidContractRevenue - powerAidSupplierContractCost, savingsAsAServiceRevenue, recurringOpex, annualRecurringRevenue, fixedAnnualOpex, cmsDirectCost, gatewayRecurringCost, totalAnnualOpex, energySaving, energySavingWithoutPowerAid: energySaving - powerAidGrossSaving, maintenanceSaving, grossBenefit, monthlyPayment, annualPayment,
