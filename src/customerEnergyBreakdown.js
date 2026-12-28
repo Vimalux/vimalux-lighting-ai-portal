@@ -11,7 +11,7 @@ const copy = {
   it: {
     title: "Analisi dei consumi energetici", subtitle: "Anno 1 - confronto dell'intero impianto a parità di perimetro.",
     nominal: "Consumo nominale esistente", existing: "Dimmerazione esistente (già acquisita)", baseline: "Consumo attuale di riferimento",
-    led: "Risparmio LED a potenza configurata", ledStage: "Consumo dopo upgrade LED (prima del profilo)", fixed: "Dimmerazione fissa mantenuta sui nuovi LED", fixedStage: "Consumo dopo LED + profilo fisso", clo: "Risparmio CLO", cloStage: "Consumo dopo CLO",
+    led: "Risparmio LED incrementale", ledStage: "Consumo dopo upgrade LED (prima del profilo)", fixed: "Dimmerazione fissa mantenuta sui nuovi LED", fixedStage: "Consumo dopo LED + profilo fisso", clo: "Risparmio CLO", cloStage: "Consumo dopo CLO",
     adaptive: "Risparmio Adaptive Dimming", hybrid: "Hybrid Solar - offset dalla rete", residual: "Consumo finale", gridResidual: "Prelievo finale dalla rete",
     total: "Risparmio annuo totale", gridTotal: "Riduzione annua del prelievo", composition: "Composizione del consumo di riferimento", unit: "kWh/anno",
     share: "% baseline", component: "Componente", value: "Valore energia/anno", currentShort: "Attuale", finalShort: "Dopo intervento", savedShort: "Risparmio",
