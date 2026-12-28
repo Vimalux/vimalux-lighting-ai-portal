@@ -66,15 +66,15 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   autoTable(doc, {
     startY: 53,
     theme: "grid",
-    head: [[it ? "Prodotto / modello" : "Product / model", it ? "Tipo" : "Type", "W", it ? "Quantità" : "Quantity", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
+    head: [[it ? "Prodotto / modello" : "Product / model", it ? "Tipo" : "Type", it ? "W nom./config." : "W nom./configured", it ? "Quantità" : "Quantity", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
     body: [
-      ...detail.luminaires.map((row) => [row.name, row.type, number(row.wattage, 0, lang), number(row.quantity, 0, lang), money(row.unitPrice, lang), money(row.total, lang)]),
+      ...detail.luminaires.map((row) => [row.name, row.type, `${number(row.nominalWattage ?? row.wattage, 0, lang)} / ${number(row.wattage, 0, lang)}`, number(row.quantity, 0, lang), money(row.unitPrice, lang), money(row.total, lang)]),
       [it ? "Subtotale apparecchi" : "Luminaire subtotal", "", "", number(detail.totalLuminaireQuantity, 0, lang), "", money(detail.luminaireSubtotal, lang)],
     ],
     headStyles: { fillColor: teal },
     alternateRowStyles: { fillColor: light },
     styles: { font: "helvetica", fontSize: 7.1, cellPadding: 1.2, overflow: "linebreak" },
-    columnStyles: { 0: { halign: "left", cellWidth: 66 }, 1: { halign: "left", cellWidth: 18 }, 2: { halign: "right", cellWidth: 15 }, 3: { halign: "right", cellWidth: 20 }, 4: { halign: "right", cellWidth: 31 }, 5: { halign: "right", cellWidth: 32 } },
+    columnStyles: { 0: { halign: "left", cellWidth: 62 }, 1: { halign: "left", cellWidth: 17 }, 2: { halign: "right", cellWidth: 23 }, 3: { halign: "right", cellWidth: 18 }, 4: { halign: "right", cellWidth: 30 }, 5: { halign: "right", cellWidth: 32 } },
     didParseCell(data) {
       alignedTable({ 0: "left", 1: "left", 2: "right", 3: "right", 4: "right", 5: "right" }).didParseCell(data);
       if (data.section === "body" && data.row.index === detail.luminaires.length) data.cell.styles.fontStyle = "bold";
