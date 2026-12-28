@@ -312,6 +312,7 @@ export function generatePdf(row, version) {
       ["CMS", project.solution?.cmsEnabled ? (it ? "Monitoraggio, allarmi e gestione remota" : "Monitoring, alarms and remote management") : (it ? "Non incluso" : "Not included")],
       ["Adaptive Dimming", scope.adaptive],
       ...scope.adaptiveNoteRows,
+      ...(scope.pilotRows || []),
       ...(project.solution?.powerAidEnabled ? [[it ? "Adaptive Dimming - Energy Savings as a Service" : "Adaptive Dimming - Energy Savings as a Service", it
         ? `Quota stimata ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del risparmio incrementale AD verificato. Importo annuo nel piano = acconto indicativo; conguaglio annuale su kWh e prezzo energia concordato. Nessun risparmio AD garantito in assenza di misura.`
         : `Estimated ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of verified incremental AD saving. Annual amount shown is indicative advance; yearly true-up against measured kWh and agreed energy tariff. Not a fixed fee or guaranteed saving.`]] : []),
@@ -407,24 +408,24 @@ export function generatePdf(row, version) {
     margin: { left: 14, right: 14, bottom: 18 },
   });
 
-  y = doc.lastAutoTable.finalY + 4;
-  y = beginSection(it ? "Passaggio a VIMALUX Planner" : "Transition to VIMALUX Planner", y, 24);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(6.8); doc.setTextColor(...navy);
-  write(["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "planner") : it
-    ? "Dopo l'aggiudicazione, o con incarico separato: censimento e geolocalizzazione - classificazione UNI 11248 - dimensionamento e ottiche - BOM/logistica - proposta ufficiale Planner."
-    : "After contract award, or under a separate assignment: census and geolocation - UNI 11248 classification - sizing and optics - BOM/logistics - official Planner proposal.", 14, y + 5, { maxWidth: 182 });
-  doc.setFontSize(6.5); doc.setTextColor(...muted);
-  write(["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "plannerCost") : it
-    ? "Il relativo costo non è incluso nel CAPEX, salvo una voce specifica nel Business Case o nell'offerta definitiva."
-    : "The related cost is not included in CAPEX unless a specific line is included in the Business Case or final offer.", 14, y + 12, { maxWidth: 182 });
-  write(["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "lineage", { lineage }) : it
-    ? `Project ID ${lineage} resterà invariato in Intelligence, Planner e CRM, preservando Business Case, versioni e cronologia.`
-    : `Project ID ${lineage} remains unchanged across Intelligence, Planner and CRM, preserving the Business Case, versions and history.`, 14, y + 18, { maxWidth: 182 });
+  // Keep the Planner transition in the closing conditions instead of forcing an
+  // otherwise nearly empty intermediate page in the customer PDF.
+  const plannerClose = [
+    ["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "planner", { lineage }) : (it
+      ? "Passaggio a VIMALUX Planner: Dopo l'aggiudicazione, o con incarico separato: censimento e geolocalizzazione - classificazione UNI 11248 - dimensionamento e ottiche - BOM/logistica - proposta ufficiale Planner."
+      : "Transition to VIMALUX Planner: After contract award or separate engagement: census and geolocation - UNI 11248 classification - dimensions and optics - bill of materials/logistics - official Planner proposal."),
+    ["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "plannerCost", { lineage }) : (it
+      ? "Il relativo costo non è incluso nel CAPEX, salvo una voce specifica nel Business Case o nell'offerta definitiva."
+      : "The related cost is not included in CAPEX unless explicitly listed in the Business Case or final offer."),
+    ["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "lineage", { lineage }) : (it
+      ? `Project ID ${lineage} resterà invariato in Intelligence, Planner e CRM, preservando Business Case, versioni e cronologia.`
+      : `Project ID ${lineage} remains unchanged across Intelligence, Planner and CRM, preserving the Business Case, versions and history.`),
+  ].join(" ");
 
   // Conditions are rendered after the final visual pages, never on a nearly empty intermediate page.
   doc.__vimaluxProposalTerms = { title: local(it ? "Condizioni e limitazioni" : "Terms & Limitations"), text: ["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "disclaimer", { project }) : customerText(it
     ? "Questa proposta è indicativa, condivisibile con il cliente e non costituisce un'offerta finale vincolante. Un'offerta definitiva richiede autorizzazione commerciale VIMALUX. È basata sui dati disponibili e sulle voci economiche inserite nel Business Case alla data di emissione. Prezzi, quantità, installazione, logistica, imposte, finanziamento e prestazioni definitive saranno confermati nella proposta ufficiale generata da VIMALUX Planner. IVA esclusa salvo diversa indicazione."
-    : "This preliminary proposal may be shared with the client but is not a final binding quotation. A final offer requires VIMALUX commercial authorization. It is based on available data and the economic items entered in the Business Case at the issue date. Final prices, quantities, installation, logistics, taxes, financing and performance will be confirmed in the official proposal generated by VIMALUX Planner. VAT excluded unless otherwise stated.") };
+    : "This preliminary proposal may be shared with the client but is not a final binding quotation. A final offer requires VIMALUX commercial authorization. It is based on available data and the economic items entered in the Business Case at the issue date. Final prices, quantities, installation, logistics, taxes, financing and performance will be confirmed in the official proposal generated by VIMALUX Planner. VAT excluded unless otherwise stated.") + "\n\n" + plannerClose };
 
   const pdfName = filename(code, version);
   doc.__vimaluxProposalProject = project;
