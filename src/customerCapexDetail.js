@@ -24,10 +24,11 @@ function aggregateLuminaireRows(calculated) {
     const unitPrice = total / quantity;
     const product = row.product || {};
     const wattage = positive(row.configuredLedWattage || product.wattage);
+    const nominalWattage = positive(product.wattage) || wattage;
     const name = productLabel(product);
     const type = product.hybrid ? "Hybrid" : "LED";
-    const key = [product.id || name, wattage, unitPrice.toFixed(6), type].join("|");
-    const existing = map.get(key) || { category: "luminaire", name, type, wattage, quantity: 0, unit: "pz", unitPrice, total: 0 };
+    const key = [product.id || name, wattage, nominalWattage, unitPrice.toFixed(6), type].join("|");
+    const existing = map.get(key) || { category: "luminaire", name, type, wattage, nominalWattage, quantity: 0, unit: "pz", unitPrice, total: 0 };
     existing.quantity += quantity;
     existing.total += total;
     map.set(key, existing);
