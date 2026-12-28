@@ -124,6 +124,7 @@ export function generatePdf(row, version) {
   const powerAidYears = project.solution?.powerAidEnabled ? Math.max(1, Math.min(contractYears, Math.round(Number(project.assumptions?.powerAidServicePeriod) || 10))) : 0;
   const energyEscalation = Number(project.assumptions?.energyEscalation) || 0;
   const scope = proposalSolutionScope(calculated, result, lang);
+  const variableAdaptiveFee = calculated.powerAidVariableReconciliationEnabled === true;
   const cashMetrics = customerCashMetrics(calculated);
   const cashLabels = customerCashLabels(lang);
   const annualFee = Number(calculated.customerAnnualPayment ?? result.annualCustomerPayment ?? result.annualOpex) || 0;
@@ -221,7 +222,7 @@ export function generatePdf(row, version) {
       : it
     ? (isFinanced
       ? "TCV cash-out cliente = pagamenti contrattuali comprensivi dell'IVA non recuperabile nel periodo."
-      : (project.solution?.powerAidEnabled ? "TCV = proiezione indicativa: CMS fisso e Adaptive Dimming variabile, da conguagliare annualmente secondo il risparmio verificato." : "TCV = somma dei pagamenti contrattuali previsti nel periodo."))
+      : (project.solution?.powerAidEnabled && variableAdaptiveFee ? "TCV = proiezione indicativa: CMS fisso e Adaptive Dimming variabile, da conguagliare annualmente secondo il risparmio verificato." : "TCV = somma dei pagamenti contrattuali previsti nel periodo."))
     : (isLaaS
       ? "TCV = sum of the contractual LaaS / lease payments over the term."
       : "TCV = sum of contractual customer payments over the term."), 14, doc.lastAutoTable.finalY + 4.5);
@@ -313,7 +314,7 @@ export function generatePdf(row, version) {
       ["Adaptive Dimming", scope.adaptive],
       ...scope.adaptiveNoteRows,
       ...(scope.pilotRows || []),
-      ...(project.solution?.powerAidEnabled ? [[it ? "Adaptive Dimming - Energy Savings as a Service" : "Adaptive Dimming - Energy Savings as a Service", it
+      ...(project.solution?.powerAidEnabled && variableAdaptiveFee ? [[it ? "Adaptive Dimming - Energy Savings as a Service" : "Adaptive Dimming - Energy Savings as a Service", it
         ? `Quota stimata ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del risparmio incrementale AD verificato. Importo annuo nel piano = acconto indicativo; conguaglio annuale su kWh e prezzo energia concordato. Nessun risparmio AD garantito in assenza di misura.`
         : `Estimated ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of verified incremental AD saving. Annual amount shown is indicative advance; yearly true-up against measured kWh and agreed energy tariff. Not a fixed fee or guaranteed saving.`]] : []),
       ...scope.existingDimmingRows,
@@ -329,7 +330,7 @@ export function generatePdf(row, version) {
   const includedFeeRows = feeBreakdown && feeBreakdown.total <= annualFee + 0.000001
     ? [[feeLabels.service, money(feeBreakdown.total, lang)],
        [feeLabels.fixedFee, money(feeBreakdown.fixed, lang)],
-       [feeLabels.adaptiveFee, money(feeBreakdown.adaptive, lang)]]
+       [variableAdaptiveFee ? feeLabels.adaptiveFee : feeLabels.fixedAdaptiveFee, money(feeBreakdown.adaptive, lang)]]
     : [];
   const annualBenefitRows = [
     [it ? "Risparmio energia" : "Energy saving", money(energySaving, lang)],
@@ -397,7 +398,7 @@ export function generatePdf(row, version) {
       [it ? "Periodo di analisi" : "Analysis period", `${analysisYears} ${yearUnit}`],
       [it ? "Durata CMS" : "CMS service term", `${contractYears} ${yearUnit}`],
       ...(project.solution?.powerAidEnabled ? [[it ? "Durata Adaptive Dimming" : "Adaptive Dimming service term", `${powerAidYears} ${yearUnit}`]] : []),
-      [it ? "Indicizzazione pagamento cliente" : "Customer payment indexation", project.solution?.powerAidEnabled
+      [it ? "Indicizzazione pagamento cliente" : "Customer payment indexation", project.solution?.powerAidEnabled && variableAdaptiveFee
         ? (it ? "Rate/CMS secondo contratto; Adaptive Dimming variabile con acconti e conguaglio annuo sui risparmi incrementali verificati (il totale 11 anni e una proiezione, non un canone fisso)." : "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).")
         : (it ? "Nessuna: rate e canoni fissi per i rispettivi periodi contrattuali" : "None: instalments and service fees fixed for their respective contractual terms")],
       [it ? "Modello commerciale" : "Commercial model", displayDealType],
@@ -423,9 +424,13 @@ export function generatePdf(row, version) {
   ].join(" ");
 
   // Conditions are rendered after the final visual pages, never on a nearly empty intermediate page.
+  const reconciliationClose = variableAdaptiveFee
+    ? (it ? "I canoni Adaptive Dimming nel cash flow sono valori previsionali di acconto, calcolati sui risparmi incrementali stimati e sui prezzi energia ipotizzati; l'importo effettivamente dovuto sarà soggetto a misura, verifica e conguaglio annuale. La tariffa contrattuale, il metodo M&V e gli oneri di eventuali sensori saranno concordati per iscritto."
+      : "Adaptive Dimming amounts in the cash flow are projected advances, based on forecast incremental savings and energy tariffs; the final fee is subject to measurement, verification and annual reconciliation. Contractual rate, M&V protocol and potential sensor costs must be agreed in writing.")
+    : "";
   doc.__vimaluxProposalTerms = { title: local(it ? "Condizioni e limitazioni" : "Terms & Limitations"), text: ["es", "da"].includes(lang) ? preliminaryProposalNarrative(lang, "disclaimer", { project }) : customerText(it
     ? "Questa proposta è indicativa, condivisibile con il cliente e non costituisce un'offerta finale vincolante. Un'offerta definitiva richiede autorizzazione commerciale VIMALUX. È basata sui dati disponibili e sulle voci economiche inserite nel Business Case alla data di emissione. Prezzi, quantità, installazione, logistica, imposte, finanziamento e prestazioni definitive saranno confermati nella proposta ufficiale generata da VIMALUX Planner. IVA esclusa salvo diversa indicazione."
-    : "This preliminary proposal may be shared with the client but is not a final binding quotation. A final offer requires VIMALUX commercial authorization. It is based on available data and the economic items entered in the Business Case at the issue date. Final prices, quantities, installation, logistics, taxes, financing and performance will be confirmed in the official proposal generated by VIMALUX Planner. VAT excluded unless otherwise stated.") + "\n\n" + plannerClose };
+    : "This preliminary proposal may be shared with the client but is not a final binding quotation. A final offer requires VIMALUX commercial authorization. It is based on available data and the economic items entered in the Business Case at the issue date. Final prices, quantities, installation, logistics, taxes, financing and performance will be confirmed in the official proposal generated by VIMALUX Planner. VAT excluded unless otherwise stated.") + "\n\n" + plannerClose + (reconciliationClose ? "\n\n" + reconciliationClose : "") };
 
   const pdfName = filename(code, version);
   doc.__vimaluxProposalProject = project;
