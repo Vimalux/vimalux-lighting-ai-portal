@@ -21,7 +21,7 @@ const copy = {
     increase: "Una componente negativa indica un aumento di consumo. Le componenti positive non formano una barra al 100% della baseline in questo caso.",
     mismatch: "Dettaglio non riconciliato ai totali del Business Case; verificare i dati prima di attribuire i risparmi.",
     noBaseline: "Percentuali non applicabili: consumo di riferimento nullo.", unavailable: "Dati energetici non disponibili.",
-    service: "Dettaglio canoni annui (netto IVA; già inclusi nei pagamenti)", fixedFee: "OPEX fisso servizi", adaptiveFee: "Acconto PowerAiD stimato (variabile, con conguaglio annuo)", serviceTotal: "Totale OPEX servizi",
+    service: "Dettaglio canoni annui (netto IVA; già inclusi nei pagamenti)", fixedFee: "OPEX fisso servizi", adaptiveFee: "Acconto PowerAiD stimato (variabile, con conguaglio annuo)", fixedAdaptiveFee: "Corrispettivo Adaptive Dimming secondo contratto", serviceTotal: "Totale OPEX servizi",
     unchanged: "Consumo apparecchi non aggiornati", hybridNote: "Hybrid Solar riduce il prelievo dalla rete, non il fabbisogno elettrico degli apparecchi.",
   },
   en: {
@@ -37,7 +37,7 @@ const copy = {
     increase: "A negative component indicates increased consumption. Positive components do not form a 100% baseline bar in this case.",
     mismatch: "Breakdown does not reconcile to Business Case totals; verify inputs before attributing savings.",
     noBaseline: "Percentages not applicable: zero reference consumption.", unavailable: "Energy data unavailable.",
-    service: "Annual service fees (excl. VAT; already included in payments)", fixedFee: "Fixed service OPEX", adaptiveFee: "Estimated PowerAiD advance (variable, annual true-up)", serviceTotal: "Total service OPEX",
+    service: "Annual service fees (excl. VAT; already included in payments)", fixedFee: "Fixed service OPEX", adaptiveFee: "Estimated PowerAiD advance (variable, annual true-up)", fixedAdaptiveFee: "Adaptive Dimming fee per contract", serviceTotal: "Total service OPEX",
     unchanged: "Non-upgraded luminaire consumption", hybridNote: "Hybrid Solar reduces grid draw, not the electrical demand of the luminaires.",
   },
   es: {
@@ -53,7 +53,7 @@ const copy = {
     increase: "Un componente negativo indica un aumento de consumo. En este caso los componentes positivos no forman una barra del 100% de referencia.",
     mismatch: "El detalle no coincide con los totales del Business Case; verificar los datos antes de atribuir ahorros.",
     noBaseline: "Porcentajes no aplicables: consumo de referencia nulo.", unavailable: "Datos energéticos no disponibles.",
-    service: "Cuotas anuales de servicio (sin IVA; ya incluidas en pagos)", fixedFee: "OPEX fijo de servicios", adaptiveFee: "Anticipo estimado PowerAiD (variable, ajuste anual)", serviceTotal: "OPEX total de servicios",
+    service: "Cuotas anuales de servicio (sin IVA; ya incluidas en pagos)", fixedFee: "OPEX fijo de servicios", adaptiveFee: "Anticipo estimado PowerAiD (variable, ajuste anual)", fixedAdaptiveFee: "Cuota Adaptive Dimming según contrato", serviceTotal: "OPEX total de servicios",
     unchanged: "Consumo de luminarias no renovadas", hybridNote: "Hybrid Solar reduce el consumo de la red, no la demanda eléctrica de las luminarias.",
   },
   da: {
@@ -69,7 +69,7 @@ const copy = {
     increase: "En negativ komponent betyder øget forbrug. De positive komponenter danner i dette tilfælde ikke en 100%-referencebjælke.",
     mismatch: "Opdelingen stemmer ikke med Business Case-totalerne; verificér data, før besparelser tilskrives.",
     noBaseline: "Procenter kan ikke beregnes: referenceforbrug er nul.", unavailable: "Energidata er ikke tilgængelige.",
-    service: "Årlige servicebetalinger (ekskl. moms; allerede inkluderet i betalingerne)", fixedFee: "Fast service-OPEX", adaptiveFee: "Forventet PowerAiD-aconto (variabel, årlig afregning)", serviceTotal: "Samlet service-OPEX",
+    service: "Årlige servicebetalinger (ekskl. moms; allerede inkluderet i betalingerne)", fixedFee: "Fast service-OPEX", adaptiveFee: "Forventet PowerAiD-aconto (variabel, årlig afregning)", fixedAdaptiveFee: "Adaptive Dimming-betaling jf. kontrakt", serviceTotal: "Samlet service-OPEX",
     unchanged: "Forbrug fra ikke-opgraderede armaturer", hybridNote: "Hybrid Solar reducerer netforbruget, ikke armaturernes elektriske energibehov.",
   },
 };

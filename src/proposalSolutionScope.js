@@ -9,6 +9,18 @@ export function proposalSolutionScope(calculated = {}, legacy = {}, language = '
   const reduction = nominal ? existingSaving / nominal * 100 : 0;
   const retained = positive(calculated.retainedFixedDimmingSavingKwh);
   const keepProfile = calculated.retainExistingFixedDimming === true;
+  const pilot = calculated?.proposalPilot || {};
+  const pilotRows = [];
+  if (pilot.noLcuInstallationFee) pilotRows.push([it ? "Configurazione LCU" : "LCU configuration",
+    it ? "Nessun costo di configurazione/installazione LCU: 0 EUR/nodo. L'installazione degli apparecchi e una voce distinta nel CAPEX." : "No separate LCU configuration/installation fee: EUR 0/node. Luminaire installation is a separate CAPEX item."]);
+  if (pilot.cmsVolumeBasis > 0) pilotRows.push([it ? "Canone CMS - ipotesi di volume" : "CMS fee - volume basis",
+    it ? `Tariffa CMS pilota riferita a un potenziale di circa ${Math.round(pilot.cmsVolumeBasis).toLocaleString("it-IT")} punti luce. Non rappresenta un impegno di acquisto su tale volume.` : `Pilot CMS tariff based on approximately ${Math.round(pilot.cmsVolumeBasis).toLocaleString("en-GB")} potential lighting points; not a binding volume purchase commitment.`]);
+  if (pilot.trafficSensorFree) pilotRows.push([it ? "Sensore traffico pilota" : "Pilot traffic sensor", it
+    ? "Fornitura del sensore di traffico per il test senza costo di acquisto; eventuali posa, connettività, alimentazione e manutenzione da definire separatamente."
+    : "Traffic sensor supplied free of purchase charge for the pilot; installation, connectivity, power and maintenance subject to separate agreement."]);
+  if (pilot.powerAidOptionalAddOn && calculated.powerAidEnabled) pilotRows.push([it ? "Attivazione Adaptive Dimming" : "Adaptive Dimming activation", it
+    ? "Servizio aggiuntivo attivabile anche dopo LED/CMS. La presente simulazione include risparmi e acconti AD dall'anno 1; attivazione successiva richiede ricalcolo del cash flow."
+    : "Optional add-on available after LED/CMS. This projection includes AD savings and advances from year 1; later activation requires an updated cash-flow scenario."]);
   const locale = { it: 'it-IT', en: 'en-GB', es: 'es-ES', da: 'da-DK' }[language] || 'en-GB';
   const percent = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(reduction);
   return {
@@ -17,6 +29,7 @@ export function proposalSolutionScope(calculated = {}, legacy = {}, language = '
     adaptive: calculated.powerAidEnabled ? 'Adaptive Dimming' : (it
       ? 'Non incluso nella presente proposta. Eventuale servizio aggiuntivo da valutare separatamente.'
       : 'Not included in this proposal. Optional additional service to be assessed separately.'),
+    pilotRows,
     adaptiveNoteRows: calculated.powerAidEnabled ? [[it ? 'PowerAiD - risparmio incrementale' : 'PowerAiD - incremental saving', it
       ? 'Stima aggiuntiva calcolata dopo LED, eventuale profilo fisso e CLO. Regolazione adattiva sul traffico reale, previa validazione illuminotecnica e dei dati.'
       : 'Additional saving estimated after LED, any fixed schedule and CLO. Traffic-adaptive control subject to photometric design and field-data validation.']] : [],

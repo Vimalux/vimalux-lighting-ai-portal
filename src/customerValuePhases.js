@@ -17,7 +17,9 @@ export function buildYearOneCustomerValueScenario(calculated = {}, row = {}) {
   const cmsActive = Boolean(row?.cmsActive);
   const powerAidActive = cmsActive && Boolean(row?.powerAidActive);
 
-  const ledSaving = positive(firstCash?.ledEnergySavingEUR);
+  // A higher post-LED load is a real cost, not a zero-saving opportunity.
+  // Reconcile the cost-evolution chart with the signed energy bridge and cashflow.
+  const ledSaving = n(firstCash?.ledEnergySavingEUR);
   const hybridSolarSaving = positive(firstCash?.hybridSolarSavingEUR || calculated?.hybridSolarSavingEUR);
   const cloSaving = cmsActive ? positive(firstCash?.cloSavingEUR) : 0;
   const maintenanceSaving = cmsActive ? positive(calculated?.maintenanceSaving) : 0;

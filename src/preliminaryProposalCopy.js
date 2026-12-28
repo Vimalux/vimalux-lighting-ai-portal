@@ -4,6 +4,8 @@ import { customerVatDisclosure } from "./customerVatProfile.js";
 // report. Keep its own copy complete; never infer its language from the UI.
 const translations = {
   es: {
+    "Municipality concerned": "Municipio del proyecto",
+    "Commercial pilot recipient shown for information; the legal name and contracting party must be confirmed before execution.": "Destinatario comercial indicativo del piloto; confirmar la razón social y la parte contratante antes de firmar.",
     "Adaptive Dimming - Energy Savings as a Service": "PowerAiD - ahorro energético como servicio",
     "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).": "Financiación/CMS según contrato; PowerAiD variable, anticipos con ajuste anual del ahorro incremental verificado (el total es una proyección, no una cuota fija).",
     "Preliminary Smart Lighting Proposal": "Propuesta preliminar de alumbrado inteligente",
@@ -91,6 +93,8 @@ const translations = {
     "Adaptive Dimming adaptive optimization": "optimización mediante regulación adaptativa",
   },
   da: {
+    "Municipality concerned": "Kommune for pilotprojektet",
+    "Commercial pilot recipient shown for information; the legal name and contracting party must be confirmed before execution.": "Foreløbig kommerciel modtager af piloten. Juridisk selskabsnavn og kontraktpart skal bekræftes inden underskrift.",
     "Adaptive Dimming - Energy Savings as a Service": "PowerAiD - energibesparelse som service",
     "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).": "Finansiering/CMS efter aftale; PowerAiD er variabel aconto med årlig regulering efter verificeret merbesparelse (samlet beløb er et estimat, ikke en fast betaling).",
     "Preliminary Smart Lighting Proposal": "Foreløbigt forslag til intelligent belysning",
