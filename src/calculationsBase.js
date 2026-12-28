@@ -21,10 +21,11 @@ export function calculateBusinessCase(project) {
   const smartEnabled = Boolean(project.solution.smartEnabled);
   const cmsEnabled = smartEnabled && Boolean(project.solution.cmsEnabled);
   const powerAidEnabled = cmsEnabled && Boolean(project.solution.powerAidEnabled);
+  const retainExistingFixedDimming = project.solution.retainExistingFixedDimming === true;
   const ledById = Object.fromEntries(project.catalogue.led.map((p) => [p.id, p]));
   const smartById = Object.fromEntries(project.catalogue.smart.map((p) => [p.id, p]));
   const factor = { SAP: n(a.sapFactor), MH: n(a.mhFactor), MERCURY: n(a.mercuryFactor), LED: 1, OTHER: 1 };
-  let totalQuantity = 0, upgradedQuantity = 0, smartQuantity = 0, nominalSystemKwh = 0, existingDimmingSavingKwh = 0, baselineKwh = 0, upgradedBaselineKwh = 0, upgradedLedKwh = 0, ledKwh = 0, smartLedKwh = 0, powerAidLedKwh = 0, ledCapex = 0, ledCost = 0;
+  let totalQuantity = 0, upgradedQuantity = 0, smartQuantity = 0, installedLedKwh = 0, retainedFixedDimmingSavingKwh = 0, nominalSystemKwh = 0, existingDimmingSavingKwh = 0, baselineKwh = 0, upgradedBaselineKwh = 0, upgradedLedKwh = 0, ledKwh = 0, smartLedKwh = 0, powerAidLedKwh = 0, ledCapex = 0, ledCost = 0;
   const groupRows = project.groups.map((g) => {
     const quantity = positive(g.quantity);
     const product = ledById[g.proposedProductId] || {};
@@ -43,13 +44,19 @@ export function calculateBusinessCase(project) {
     const upgradeSelected = g.upgradeSelected !== false;
     const configuredLedWattage = positive(g.projectLedWattage) || positive(product.wattage);
     const proposedLedKwh = quantity * configuredLedWattage * positive(a.operatingHours) / 1000;
-    const groupLed = upgradeSelected ? proposedLedKwh : groupBaseline;
+    // Like-for-like comparison: preserve the old fixed profile on new LEDs ONLY if
+    // explicitly confirmed as technically reproducible. It is not a new VIMALUX saving.
+    const retainedFixedDimmingPercent = upgradeSelected && retainExistingFixedDimming ? dimmingPercent : 0;
+    const retainedFixedDimmingKwh = proposedLedKwh * retainedFixedDimmingPercent / 100;
+    const groupLed = upgradeSelected ? proposedLedKwh - retainedFixedDimmingKwh : groupBaseline;
     const sale = effectiveGroupUnitPrice(g, product);
     totalQuantity += quantity;
     if (upgradeSelected) {
       upgradedQuantity += quantity;
       upgradedBaselineKwh += groupBaseline;
-      upgradedLedKwh += proposedLedKwh;
+      upgradedLedKwh += groupLed;
+      installedLedKwh += proposedLedKwh;
+      retainedFixedDimmingSavingKwh += retainedFixedDimmingKwh;
     }
     if (upgradeSelected && smartEnabled) {
       smartQuantity += quantity;
@@ -57,7 +64,7 @@ export function calculateBusinessCase(project) {
       if (powerAidEnabled) powerAidLedKwh += groupLed;
     }
     nominalSystemKwh += groupNominalSystemKwh; existingDimmingSavingKwh += groupExistingDimmingSavingKwh; baselineKwh += groupBaseline; ledKwh += groupLed; ledCapex += upgradeSelected ? quantity * sale : 0; ledCost += upgradeSelected ? quantity * positive(product.costPrice) : 0;
-    return { ...g, upgradeSelected, quantity, product, configuredLedWattage, systemFactor, existingSystemWattage, effectiveBaselineWattage, dimmingPercent, profileHoursTotal: positive(g.existingFullPowerHours) + positive(g.existingReducedHours), nominalSystemKwh: groupNominalSystemKwh, existingDimmingSavingKwh: groupExistingDimmingSavingKwh, baselineKwh: groupBaseline, proposedLedKwh, ledKwh: groupLed, salesTotal: upgradeSelected ? quantity * sale : 0 };
+    return { ...g, upgradeSelected, quantity, product, configuredLedWattage, retainedFixedDimmingPercent, retainedFixedDimmingKwh, systemFactor, existingSystemWattage, effectiveBaselineWattage, dimmingPercent, profileHoursTotal: positive(g.existingFullPowerHours) + positive(g.existingReducedHours), nominalSystemKwh: groupNominalSystemKwh, existingDimmingSavingKwh: groupExistingDimmingSavingKwh, baselineKwh: groupBaseline, proposedLedKwh, ledKwh: groupLed, salesTotal: upgradeSelected ? quantity * sale : 0 };
   });
   const lcuQuantity = smartEnabled ? smartQuantity : 0;
   const cloSavingKwh = cmsEnabled ? smartLedKwh * positive(a.cloPercent) / 100 : 0;
@@ -97,7 +104,8 @@ export function calculateBusinessCase(project) {
   const cmsRevenue = cmsEnabled ? lcuQuantity * price(lcu, "annualSalesPrice") : 0;
   const gatewayRecurringRevenue = smartEnabled ? gatewayQty * price(gateway, "annualSalesPrice") : 0;
   const energySaving = (baselineKwh - finalKwh) * positive(a.energyPrice);
-  const ledSavingKwh = Math.max(0, baselineKwh - ledKwh);
+  // Signed saving is required: negative LED deltas MUST reduce cashflow/NPV too.
+  const ledSavingKwh = baselineKwh - ledKwh;
   const powerAidGrossSaving = powerAidEnabled ? powerAidSavingKwh * positive(a.energyPrice) : 0;
   const powerAidCustomerFee = powerAidEnabled ? powerAidGrossSaving * positive(a.powerAidCustomerFeePercent) / 100 : 0;
   const powerAidSupplierCost = powerAidEnabled ? powerAidCustomerFee * positive(a.powerAidSupplierSharePercent) / 100 : 0;
@@ -233,7 +241,7 @@ export function calculateBusinessCase(project) {
   const customerDecisionStatus = npv > 0 && customerAnnualNetBenefit >= 0 ? "GO" : npv > 0 || customerAnnualNetBenefit >= 0 ? "REVIEW" : "NO_GO";
   const minimumMarginPercent = positive(a.minimumMarginPercent || 30);
   const decisionStatus = netProjectMarginPercent >= minimumMarginPercent && customerDecisionStatus === "GO" ? "GO" : netProjectMarginPercent >= 20 && customerDecisionStatus !== "NO_GO" ? "REVIEW" : "NO_GO";
-  return { totalQuantity, upgradedQuantity, notUpgradedQuantity: Math.max(0, totalQuantity - upgradedQuantity), smartQuantity, lcuQuantity, nominalSystemKwh, existingDimmingSavingKwh, baselineKwh, upgradedBaselineKwh, notUpgradedBaselineKwh, upgradedLedKwh, upgradedFinalKwh, ledKwh, ledSavingKwh, cloSavingKwh, afterCloKwh, powerAidSavingKwh, finalKwh,
+  return { totalQuantity, upgradedQuantity, notUpgradedQuantity: Math.max(0, totalQuantity - upgradedQuantity), smartQuantity, lcuQuantity, retainExistingFixedDimming, installedLedKwh, retainedFixedDimmingSavingKwh, nominalSystemKwh, existingDimmingSavingKwh, baselineKwh, upgradedBaselineKwh, notUpgradedBaselineKwh, upgradedLedKwh, upgradedFinalKwh, ledKwh, ledSavingKwh, cloSavingKwh, afterCloKwh, powerAidSavingKwh, finalKwh,
     ledCapex, ledCost, smartHardwareCapex, implementationCapex, gatewayCapex, antennaCapex, meterCapex, freight, baseCalculatedCapex, calculatedCapex, totalCapex, baseCalculatedAnnualRecurringRevenue, calculatedAnnualRecurringRevenue,
     additionalCosts, additionalCapexCost: additionalCosts.capexCost, additionalCapexSales: additionalCosts.capexSales, additionalAnnualOpexCost: additionalCosts.annualOpexCost, additionalAnnualOpexSales: additionalCosts.annualOpexSales,
     cmsOpex: cmsRevenue, cmsRevenue, gatewayOpex: gatewayRecurringRevenue, gatewayRecurringRevenue, powerAidFee: powerAidCustomerFee, powerAidGrossSavingEUR: powerAidGrossSaving, powerAidCustomerFee, powerAidCustomerNetBenefit, powerAidSupplierCost, powerAidVimaluxMargin, powerAidMarginPct, powerAidContractRevenue, powerAidSupplierContractCost, powerAidVimaluxContractMargin: powerAidContractRevenue - powerAidSupplierContractCost, savingsAsAServiceRevenue, recurringOpex, annualRecurringRevenue, fixedAnnualOpex, cmsDirectCost, gatewayRecurringCost, totalAnnualOpex, energySaving, energySavingWithoutPowerAid: energySaving - powerAidGrossSaving, maintenanceSaving, grossBenefit, monthlyPayment, annualPayment,

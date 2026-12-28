@@ -49,7 +49,7 @@ export function CustomerEnergyBreakdown({ project, result, num, money }) {
           <td>{row.saving && hasPrice ? money(row.value * price) : "-"}</td>
         </tr>)}</tbody>
       </table></div>
-      <p className="hint">{l.note}</p>
+      <p className="hint">{m.retainedFixedDimmingSavingKwh > 0 ? l.retainedNote : l.note}</p>
       {m.hybrid > 0 && <p className="hint">{l.hybridNote}</p>}
       {!m.reconciled && <p className="hint">{l.mismatch}</p>}
       {m.negative && <p className="hint">{l.increase}</p>}

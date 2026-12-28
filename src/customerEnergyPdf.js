@@ -111,7 +111,7 @@ export function appendCustomerEnergyPage(doc, project, result) {
       doc.rect(data.cell.x + 1.8, data.cell.y + (data.cell.height - 2.5) / 2, 2.5, 2.5, "F");
     },
   });
-  const notes = [l.note, ...(m.hybrid > 0 ? [l.hybridNote] : []),
+  const notes = [m.retainedFixedDimmingSavingKwh > 0 ? l.retainedNote : l.note, ...(m.hybrid > 0 ? [l.hybridNote] : []),
     ...(!m.reconciled ? [l.mismatch] : []), ...(m.negative ? [l.increase] : []),
     ...(m.baseline <= 0 ? [l.noBaseline] : []), l.rounding];
   let y = doc.lastAutoTable.finalY + 6;

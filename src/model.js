@@ -127,7 +127,7 @@ export const defaultProject = ({ applyStoredDefaults = true } = {}) => ({
   project: { name: "Nuovo progetto", businessCaseId: `BC-${Date.now().toString().slice(-6)}`, consultant: "", date: today(), currency: "EUR" },
   crm: { customerId: "", contactId: "", agentId: "", agentName: "", source: "", opportunityId: "", uniqueProjectId: "", status: "lead", closingProbability: 25, totalContractValue: null, expectedCloseDate: "", goStatus: "", notes: "", businessCaseUrl: "", plannerProjectUrl: "", businessCase: null, importHistory: [] },
   groups: [{ id: uid(), name: "Gruppo 1", quantity: 100, technology: "SAP", existingWattage: 100, existingSystemFactor: 0, existingDimmingProfile: "none", existingDimmingMethod: "average", existingDimmingPercent: 0, existingFullPowerHours: 0, existingReducedHours: 0, existingReducedLoadPercent: 100, existingDimmingNote: "", existingDriverType: "non_dimmable", upgradeSelected: true, proposedProductId: "led-40", projectLedWattage: null, smartAssigned: true, powerAidAssigned: true }],
-  solution: { warrantyYears: 5, warrantyUpliftPercentSnapshot: 18.19, smartEnabled: true, cmsEnabled: true, powerAidEnabled: false, lcuProductId: "lcu-1", panelEquipmentEnabled: false, gatewayProductId: "gateway-1", gatewayQuantity: 0, antennaProductId: "antenna-1", antennaQuantity: 0, meterProductId: "meter-1", meterQuantity: 0 },
+  solution: { warrantyYears: 5, warrantyUpliftPercentSnapshot: 18.19, smartEnabled: true, cmsEnabled: true, powerAidEnabled: false, retainExistingFixedDimming: true, lcuProductId: "lcu-1", panelEquipmentEnabled: false, gatewayProductId: "gateway-1", gatewayQuantity: 0, antennaProductId: "antenna-1", antennaQuantity: 0, meterProductId: "meter-1", meterQuantity: 0 },
   assumptions: applyStoredDefaults ? readStoredDefaultAssumptions() : { ...BASE_ASSUMPTIONS, interestRateSnapshot: { ...BASE_ASSUMPTIONS.interestRateSnapshot } },
   additionalCosts: [],
   hybridComparison: { alternativeProductIds: {}, extraAnnualMaintenancePerUnit: 0, batteryReplacementYear: 0, batteryReplacementCostPerUnit: 0 },
@@ -263,6 +263,9 @@ export function migrateProject(saved, { reconcileIdentity = false } = {}) {
   project.crm.opportunityId = project.crm.opportunityId || "";
   project.crm.uniqueProjectId = project.crm.uniqueProjectId || project.crm.opportunityId || "";
   project.crm.importHistory = Array.isArray(project.crm.importHistory) ? project.crm.importHistory : [];
+  // Legacy Business Cases must not silently change when a fair-comparison option is introduced.
+  // New projects default to retaining the existing fixed profile; historical cases require explicit opt-in.
+  if (saved?.solution?.retainExistingFixedDimming == null) project.solution.retainExistingFixedDimming = false;
   if (!project.solution.smartEnabled) project.solution.cmsEnabled = false;
   if (!project.solution.smartEnabled || !project.solution.cmsEnabled) project.solution.powerAidEnabled = false;
   if (saved?.solution?.panelEquipmentEnabled == null) {
