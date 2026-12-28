@@ -149,8 +149,10 @@ export function calculateBusinessCase(project) {
   const escalatingTotal = (annual, rate, years = serviceAgreementPeriod) => Array.from({ length: years }, (_, index) => annual * Math.pow(1 + n(rate) / 100, index)).reduce((sum, value) => sum + value, 0);
   const financedHardwareTotal = positive(a.upfrontPayment) + financingAnnualPayment * financingYears;
   const fixedAnnualServiceRevenue = fixedAnnualOpex;
-  // Customer fees are fixed at inception; escalation applies only to supplier costs.
-  const powerAidContractRevenue = powerAidCustomerFee * powerAidServicePeriod;
+  // Forecast the result-based PowerAiD service as a percentage of the verified-value
+  // estimate. Energy-price escalation changes the forecast fee; invoices remain
+  // provisional until the agreed annual measurement and reconciliation.
+  const powerAidContractRevenue = escalatingTotal(powerAidCustomerFee, a.energyEscalation, powerAidServicePeriod);
   const contractOpexRevenue = dealType === "noleggio_operativo" ? 0 : fixedAnnualServiceRevenue * serviceAgreementPeriod + powerAidContractRevenue;
   const powerAidSupplierContractCost = Array.from({ length: powerAidServicePeriod }, (_, index) => powerAidSupplierCost * Math.pow(1 + n(a.energyEscalation) / 100, index)).reduce((sum, value) => sum + value, 0);
   const contractOpexCost = escalatingTotal(annualOpexDirectCost, a.opexEscalation, serviceAgreementPeriod) + powerAidSupplierContractCost;
@@ -197,7 +199,7 @@ export function calculateBusinessCase(project) {
     const annualPowerAidGrossSaving = powerAidActive ? powerAidGrossSaving * energyGrowth : 0;
     const annualMaintenanceSaving = cmsActive ? maintenanceSaving : 0;
     const benefit = annualLedEnergySaving + annualCloEnergySaving + annualPowerAidGrossSaving + annualMaintenanceSaving;
-    const annualPowerAidCustomerFee = powerAidActive ? powerAidCustomerFee : 0;
+    const annualPowerAidCustomerFee = powerAidActive ? powerAidCustomerFee * energyGrowth : 0;
     const annualPowerAidSupplierCost = powerAidActive ? powerAidSupplierCost * energyGrowth : 0;
     const fixedServiceOpex = Math.max(0, totalAnnualOpex - powerAidCustomerFee);
     const opex = fixedServiceActive ? fixedServiceOpex + annualPowerAidCustomerFee : 0;
@@ -215,7 +217,7 @@ export function calculateBusinessCase(project) {
     const fullSmartPowerAidGrossSaving = powerAidEnabled ? powerAidGrossSaving * energyGrowth : 0;
     const fullSmartMaintenanceSaving = cmsEnabled ? maintenanceSaving : 0;
     const fullSmartBenefit = annualLedEnergySaving + fullSmartCloSaving + fullSmartPowerAidGrossSaving + fullSmartMaintenanceSaving;
-    const fullSmartPowerAidFee = powerAidEnabled ? powerAidCustomerFee : 0;
+    const fullSmartPowerAidFee = powerAidEnabled ? powerAidCustomerFee * energyGrowth : 0;
     const fullSmartOpex = fixedServiceOpex + fullSmartPowerAidFee;
     const allConfiguredSmartServicesActive = cmsActive && (!powerAidEnabled || powerAidActive);
     const fullSmartServicePayment = allConfiguredSmartServicesActive ? serviceOpex : fullSmartOpex;
