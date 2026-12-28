@@ -221,7 +221,7 @@ export function generatePdf(row, version) {
       : it
     ? (isFinanced
       ? "TCV cash-out cliente = pagamenti contrattuali comprensivi dell'IVA non recuperabile nel periodo."
-      : (project.solution?.powerAidEnabled ? "TCV = proiezione indicativa: CMS fisso e PowerAiD variabile, da conguagliare annualmente secondo il risparmio verificato." : "TCV = somma dei pagamenti contrattuali previsti nel periodo."))
+      : (project.solution?.powerAidEnabled ? "TCV = proiezione indicativa: CMS fisso e Adaptive Dimming variabile, da conguagliare annualmente secondo il risparmio verificato." : "TCV = somma dei pagamenti contrattuali previsti nel periodo."))
     : (isLaaS
       ? "TCV = sum of the contractual LaaS / lease payments over the term."
       : "TCV = sum of contractual customer payments over the term."), 14, doc.lastAutoTable.finalY + 4.5);
@@ -312,7 +312,7 @@ export function generatePdf(row, version) {
       ["CMS", project.solution?.cmsEnabled ? (it ? "Monitoraggio, allarmi e gestione remota" : "Monitoring, alarms and remote management") : (it ? "Non incluso" : "Not included")],
       ["Adaptive Dimming", scope.adaptive],
       ...scope.adaptiveNoteRows,
-      ...(project.solution?.powerAidEnabled ? [[it ? "PowerAiD - Energy Savings as a Service" : "PowerAiD - Energy Savings as a Service", it
+      ...(project.solution?.powerAidEnabled ? [[it ? "Adaptive Dimming - Energy Savings as a Service" : "Adaptive Dimming - Energy Savings as a Service", it
         ? `Quota stimata ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del risparmio incrementale AD verificato. Importo annuo nel piano = acconto indicativo; conguaglio annuale su kWh e prezzo energia concordato. Nessun risparmio AD garantito in assenza di misura.`
         : `Estimated ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of verified incremental AD saving. Annual amount shown is indicative advance; yearly true-up against measured kWh and agreed energy tariff. Not a fixed fee or guaranteed saving.`]] : []),
       ...scope.existingDimmingRows,
@@ -397,7 +397,7 @@ export function generatePdf(row, version) {
       [it ? "Durata CMS" : "CMS service term", `${contractYears} ${yearUnit}`],
       ...(project.solution?.powerAidEnabled ? [[it ? "Durata Adaptive Dimming" : "Adaptive Dimming service term", `${powerAidYears} ${yearUnit}`]] : []),
       [it ? "Indicizzazione pagamento cliente" : "Customer payment indexation", project.solution?.powerAidEnabled
-        ? (it ? "Rate/CMS secondo contratto; PowerAiD variabile con acconti e conguaglio annuo sui risparmi incrementali verificati (il totale 11 anni e una proiezione, non un canone fisso)." : "Finance/CMS per agreement; PowerAiD variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).")
+        ? (it ? "Rate/CMS secondo contratto; Adaptive Dimming variabile con acconti e conguaglio annuo sui risparmi incrementali verificati (il totale 11 anni e una proiezione, non un canone fisso)." : "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).")
         : (it ? "Nessuna: rate e canoni fissi per i rispettivi periodi contrattuali" : "None: instalments and service fees fixed for their respective contractual terms")],
       [it ? "Modello commerciale" : "Commercial model", displayDealType],
       [it ? "Garanzia apparecchi" : "Luminaire warranty", warrantyLabel(project, lang)],
