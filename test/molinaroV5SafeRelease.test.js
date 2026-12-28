@@ -17,7 +17,7 @@ function project({ retain=false, configured=55, ad=true }={}) {
     noLcuInstallationFee:true,cmsPortfolioPricingReferenceLuminaires:20000,freePilotTrafficSensor:true,powerAidOptionalAddOn:true,powerAidVariableReconciliationEnabled:true};
   p.assumptions={...p.assumptions,operatingHours:4200,energyPrice:.26,energyEscalation:2,cloPercent:10,powerAidPercent:40,
     powerAidCustomerFeePercent:20,powerAidSupplierSharePercent:70,existingMaintenance:25,newMaintenance:5,
-    serviceAgreementPeriod:11,contractYears:11,analysisPeriod:11,dealType:"cash",discountRate:5};
+    serviceAgreementPeriod:11,contractYears:11,powerAidServicePeriod:11,analysisPeriod:11,dealType:"cash",discountRate:5};
   p.catalogue.led=p.catalogue.led.map((x,i)=>i===0?{...x,id:"manta-test-55",name:"MANTA 55W",wattage:55,salesPrice:99}:x);
   const a={...p.groups[0],id:"mol-34",name:"34 lamps",quantity:34,technology:"LED",existingWattage:60,
     existingSystemFactor:1,projectLedWattage:configured,proposedProductId:"manta-test-55",upgradeSelected:true,
