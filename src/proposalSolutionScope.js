@@ -14,12 +14,15 @@ export function proposalSolutionScope(calculated = {}, legacy = {}, language = '
   return {
     led: `${upgrades} ${it ? 'punti luce' : 'lighting points'}`,
     connected: `${connected} ${it ? 'punti luce Smart' : 'Smart lighting points'}`,
-    adaptive: calculated.powerAidEnabled ? (it ? 'PowerAiD: risparmio aggiuntivo dopo LED, profilo fisso e CLO; regolazione sul traffico reale e verifica illuminotecnica necessaria.' : 'PowerAiD: additional saving after LED, fixed schedule and CLO; traffic-adaptive regulation subject to lighting design verification.') : (it
+    adaptive: calculated.powerAidEnabled ? 'Adaptive Dimming' : (it
       ? 'Non incluso nella presente proposta. Eventuale servizio aggiuntivo da valutare separatamente.'
       : 'Not included in this proposal. Optional additional service to be assessed separately.'),
+    adaptiveNoteRows: calculated.powerAidEnabled ? [[it ? 'PowerAiD - risparmio incrementale' : 'PowerAiD - incremental saving', it
+      ? 'Stima aggiuntiva calcolata dopo LED, eventuale profilo fisso e CLO. Regolazione adattiva sul traffico reale, previa validazione illuminotecnica e dei dati.'
+      : 'Additional saving estimated after LED, any fixed schedule and CLO. Traffic-adaptive control subject to photometric design and field-data validation.']] : [],
     existingDimmingRows: existingSaving > 0 ? [
       [it ? 'Dimmerazione fissa esistente' : 'Existing fixed dimming', it
-        ? `Profilo già incluso nella baseline: riduzione media ${percent}%. Non attribuita a VIMALUX.`
+        ? `Profilo configurato già incluso nel consumo di riferimento: riduzione media annua ${percent}%. Profilo da confermare sul sito. Non attribuito a VIMALUX.`
         : `Existing profile already included in baseline: average reduction ${percent}%. Not credited to VIMALUX.`],
       [it ? 'Profilo fisso dopo upgrade LED' : 'Fixed profile on upgraded LEDs', keepProfile
         ? (it ? `Mantenuto sui driver compatibili: ${Math.round(retained)} kWh/anno di consumo evitato sul nuovo LED. Da confermare con progetto e driver. La dimmerazione fissa non garantisce di per sé la conformità illuminotecnica.` : `Retained on compatible drivers: ${Math.round(retained)} kWh/year avoided on the new LEDs. Validate driver and lighting design. Fixed dimming alone does not ensure lighting compliance.`)
