@@ -68,7 +68,8 @@ test("like-for-like retains existing profile on new LED before CLO and PowerAiD"
   assert.ok(bridge.rows.some((row)=>row.key==="fixed" && row.value>0));
   const scope = proposalSolutionScope(result,{}, "it");
   assert.match(scope.existingDimmingRows[1][1], /Mantenuto/);
-  assert.match(scope.adaptive, /dopo LED, profilo fisso e CLO/);
+  assert.equal(scope.adaptive, "Adaptive Dimming");
+  assert.match(scope.adaptiveNoteRows[0][1], /dopo LED, eventuale profilo fisso e CLO/);
 });
 
 test("no double attribution when a group has no original fixed dimming", () => {
