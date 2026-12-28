@@ -96,6 +96,6 @@ test("offer and UI must explicitly disclose opt-in, additional AD, annual reconc
   assert.match(app,/data-testid="retain-fixed-dimming"/);
   assert.match(app,/update\(\["solution","retainExistingFixedDimming"\]/);
   assert.match(pdf,/conguaglio annuale su kWh/);
-  assert.match(pdf,/PowerAiD variabile con acconti/);
+  assert.match(pdf,/Adaptive Dimming variabile con acconti/);
   assert.match(report,/non garantisce il rispetto delle norme illuminotecniche/);
 });
