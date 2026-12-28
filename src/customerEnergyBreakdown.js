@@ -11,12 +11,12 @@ const copy = {
   it: {
     title: "Analisi dei consumi energetici", subtitle: "Anno 1 - confronto dell'intero impianto a parità di perimetro.",
     nominal: "Consumo nominale esistente", existing: "Dimmerazione esistente (già acquisita)", baseline: "Consumo attuale di riferimento",
-    led: "Risparmio LED incrementale", ledStage: "Consumo dopo upgrade LED (prima del profilo)", fixed: "Dimmerazione fissa mantenuta sui nuovi LED", fixedStage: "Consumo dopo LED + profilo fisso", clo: "Risparmio CLO", cloStage: "Consumo dopo CLO",
+    led: "Risparmio LED incrementale", ledStage: "Consumo dopo upgrade LED", fixed: "Profilo fisso mantenuto sui nuovi LED (informativo, già incluso)", fixedStage: "Consumo dopo LED + profilo fisso", clo: "Risparmio CLO", cloStage: "Consumo dopo CLO",
     adaptive: "Risparmio Adaptive Dimming", hybrid: "Hybrid Solar - offset dalla rete", residual: "Consumo finale", gridResidual: "Prelievo finale dalla rete",
     total: "Risparmio annuo totale", gridTotal: "Riduzione annua del prelievo", composition: "Composizione del consumo di riferimento", unit: "kWh/anno",
     share: "% baseline", component: "Componente", value: "Valore energia/anno", currentShort: "Attuale", finalShort: "Dopo intervento", savedShort: "Risparmio",
     note: "La dimmerazione esistente è già inclusa nel consumo di riferimento. Se non viene mantenuta sui nuovi LED, il confronto considera il profilo dopo intervento senza tale dimmerazione. Da verificare in sito.",
-    retainedNote: "Il profilo fisso esistente è mantenuto sui nuovi LED, se tecnicamente riproducibile, e mostrato separatamente dal risparmio LED. CLO segue il profilo fisso; PowerAiD rappresenta solo il risparmio incrementale successivo. La dimmerazione fissa, da sola, non garantisce il rispetto delle norme illuminotecniche; verificare progetto e controllo adattivo in sito.",
+    retainedNote: "Il profilo fisso esistente è mantenuto sui nuovi LED, se tecnicamente riproducibile, ed è già incluso nel consumo post-LED: la riga informativa del profilo NON è un risparmio da sommare una seconda volta. CLO segue il profilo fisso; PowerAiD rappresenta solo il risparmio incrementale successivo. La dimmerazione fissa, da sola, non garantisce il rispetto delle norme illuminotecniche; verificare progetto e controllo adattivo in sito.",
     rounding: "Valori arrotondati solo per la presentazione; possibili differenze di arrotondamento.",
     increase: "Una componente negativa indica un aumento di consumo. Le componenti positive non formano una barra al 100% della baseline in questo caso.",
     mismatch: "Dettaglio non riconciliato ai totali del Business Case; verificare i dati prima di attribuire i risparmi.",
@@ -27,12 +27,12 @@ const copy = {
   en: {
     title: "Energy consumption analysis", subtitle: "Year 1 - comparison of the entire installation on a like-for-like scope.",
     nominal: "Existing nominal consumption", existing: "Existing dimming (already achieved)", baseline: "Current reference consumption",
-    led: "LED saving at configured wattage", ledStage: "Consumption after LED (before fixed profile)", fixed: "Retained fixed dimming on new LEDs", fixedStage: "Consumption after LED + fixed profile", clo: "CLO saving", cloStage: "Consumption after CLO",
+    led: "LED saving at configured wattage", ledStage: "Consumption after LED upgrade", fixed: "Fixed profile retained on new LEDs (informational, already included)", fixedStage: "Consumption after LED + fixed profile", clo: "CLO saving", cloStage: "Consumption after CLO",
     adaptive: "Adaptive Dimming saving", hybrid: "Hybrid Solar - grid offset", residual: "Final consumption", gridResidual: "Final grid consumption",
     total: "Total annual energy saving", gridTotal: "Total annual grid reduction", composition: "Reference consumption breakdown", unit: "kWh/year",
     share: "% of baseline", component: "Component", value: "Annual energy value", currentShort: "Current", finalShort: "After upgrade", savedShort: "Saving",
     note: "Existing dimming is already included in the reference consumption. When not retained on the new LEDs, the proposed profile excludes it. Confirm on site.",
-    retainedNote: "The existing fixed profile is retained on compatible new LEDs and shown separately from LED efficiency. CLO follows fixed dimming; PowerAiD is incremental to both. Fixed dimming alone does not ensure compliance with lighting standards; verify the design and adaptive control on site.",
+    retainedNote: "The existing fixed profile is included in the post-LED consumption where supported by compatible drivers. Its informational row is NOT an extra saving to be added again. CLO follows fixed dimming; PowerAiD is incremental to both. Fixed dimming alone does not ensure compliance with lighting standards; verify the design and adaptive control on site.",
     rounding: "Values are rounded for display only; rounding differences are possible.",
     increase: "A negative component indicates increased consumption. Positive components do not form a 100% baseline bar in this case.",
     mismatch: "Breakdown does not reconcile to Business Case totals; verify inputs before attributing savings.",
@@ -43,12 +43,12 @@ const copy = {
   es: {
     title: "Análisis del consumo energético", subtitle: "Año 1 - comparación de toda la instalación con el mismo alcance.",
     nominal: "Consumo nominal existente", existing: "Regulación existente (ya obtenida)", baseline: "Consumo actual de referencia",
-    led: "Ahorro LED a potencia configurada", ledStage: "Consumo tras LED (antes del perfil fijo)", fixed: "Regulación fija mantenida en LED nuevos", fixedStage: "Consumo tras LED + perfil fijo", clo: "Ahorro CLO", cloStage: "Consumo tras CLO",
+    led: "Ahorro LED a potencia configurada", ledStage: "Consumo tras mejora LED", fixed: "Perfil fijo mantenido en LED nuevos (informativo, ya incluido)", fixedStage: "Consumo tras LED + perfil fijo", clo: "Ahorro CLO", cloStage: "Consumo tras CLO",
     adaptive: "Ahorro Adaptive Dimming", hybrid: "Hybrid Solar - reducción de red", residual: "Consumo final", gridResidual: "Consumo final de la red",
     total: "Ahorro energético anual total", gridTotal: "Reducción anual de la red", composition: "Desglose del consumo de referencia", unit: "kWh/año",
     share: "% de referencia", component: "Componente", value: "Valor energético anual", currentShort: "Actual", finalShort: "Tras la mejora", savedShort: "Ahorro",
     note: "La regulación existente ya se incluye en el consumo de referencia; confirmar si se mantiene en los nuevos LED.",
-    retainedNote: "El perfil fijo existente se mantiene en los nuevos LED compatibles y se muestra por separado del ahorro LED. CLO sigue al perfil fijo y PowerAiD es incremental. La regulación fija por sí sola no garantiza el cumplimiento normativo; verificar el proyecto.",
+    retainedNote: "El perfil fijo existente ya está incluido en el consumo LED nuevo; su fila informativa NO constituye ahorro adicional. CLO sigue al perfil fijo y PowerAiD es incremental. La regulación fija por sí sola no garantiza el cumplimiento normativo; verificar el proyecto.",
     rounding: "Valores redondeados solo para presentación; puede haber diferencias de redondeo.",
     increase: "Un componente negativo indica un aumento de consumo. En este caso los componentes positivos no forman una barra del 100% de referencia.",
     mismatch: "El detalle no coincide con los totales del Business Case; verificar los datos antes de atribuir ahorros.",
@@ -59,12 +59,12 @@ const copy = {
   da: {
     title: "Analyse af energiforbruget", subtitle: "År 1 - sammenligning af hele installationen med samme afgrænsning.",
     nominal: "Eksisterende nominelt forbrug", existing: "Eksisterende dæmpning (allerede opnået)", baseline: "Nuværende referenceforbrug",
-    led: "LED-besparelse ved indstillet effekt", ledStage: "Forbrug efter LED (før fast profil)", fixed: "Videreført fast dæmpning på nye LED", fixedStage: "Forbrug efter LED + fast profil", clo: "CLO-besparelse", cloStage: "Forbrug efter CLO",
+    led: "LED-besparelse ved indstillet effekt", ledStage: "Forbrug efter LED-opgradering", fixed: "Videreført fast profil på nye LED (information, allerede medregnet)", fixedStage: "Forbrug efter LED + fast profil", clo: "CLO-besparelse", cloStage: "Forbrug efter CLO",
     adaptive: "Adaptive Dimming-besparelse", hybrid: "Hybrid Solar - reduktion af netforbrug", residual: "Fremtidigt forbrug", gridResidual: "Fremtidigt netforbrug",
     total: "Samlet årlig energibesparelse", gridTotal: "Samlet årlig netreduktion", composition: "Referenceforbrugets sammensætning", unit: "kWh/år",
     share: "% af reference", component: "Komponent", value: "Årlig energiværdi", currentShort: "Nuværende", finalShort: "Efter opgradering", savedShort: "Besparelse",
     note: "Eksisterende dæmpning er allerede medregnet i referenceforbruget. Kontrollér om profilen videreføres på de nye LED.",
-    retainedNote: "Den eksisterende faste profil videreføres på kompatible nye LED og vises særskilt fra LED-effektivitet. CLO beregnes derefter; PowerAiD er en yderligere besparelse. Fast dæmpning alene garanterer ikke overholdelse af belysningskrav; verificér projektet.",
+    retainedNote: "Den faste profil er allerede medregnet i forbruget for kompatible nye LED; informationsrækken må IKKE lægges til igen som en ekstra besparelse. CLO beregnes derefter; PowerAiD er en yderligere besparelse. Fast dæmpning alene garanterer ikke overholdelse af belysningskrav; verificér projektet.",
     rounding: "Værdier afrundes kun ved visning; afrundingsdifferencer kan forekomme.",
     increase: "En negativ komponent betyder øget forbrug. De positive komponenter danner i dette tilfælde ikke en 100%-referencebjælke.",
     mismatch: "Opdelingen stemmer ikke med Business Case-totalerne; verificér data, før besparelser tilskrives.",
@@ -82,20 +82,17 @@ export function energyBreakdown(result = {}) {
   const hasRetainedProfile = fixed > 1e-8 && finite(result.installedLedKwh);
   // Distinguish the effect of improved LED wattage from continuation of an already-existing
   // dimming schedule. Neither the old dimming nor its renewal should be sold as a new control saving.
-  const ledStage = hasRetainedProfile ? n(result.installedLedKwh) : n(result.ledKwh);
-  const fixedStage = n(result.ledKwh), cloStage = n(result.afterCloKwh);
+  const ledStage = n(result.ledKwh), cloStage = n(result.afterCloKwh);
   const final = n(result.finalKwh), total = baseline - final;
-  // Signed component savings: an upgrade may increase nominal energy before the fixed
-  // profile is reapplied. Do not mask negative LED savings or invent added customer benefit.
+  // Compare LEDs under the same retained operating profile (when explicitly selected).
+  // Retained fixed dimming is INFO ONLY and must not be added as another saving.
   const led = baseline - ledStage, clo = n(result.cloSavingKwh), adaptive = n(result.powerAidSavingKwh);
   const hybrid = n(result.hybridSolarSavingKwh);
-  const components = [{ key: "led", value: led }, ...(hasRetainedProfile ? [{ key: "fixed", value: fixed }] : []),
-    { key: "clo", value: clo }, { key: "adaptive", value: adaptive }, { key: "hybrid", value: hybrid }]
+  const components = [{ key: "led", value: led }, { key: "clo", value: clo }, { key: "adaptive", value: adaptive }, { key: "hybrid", value: hybrid }]
     .filter(({ value }) => Math.abs(value) > 1e-8);
-  const reconciled = available && [nominal, existing, baseline, ledStage, fixedStage, cloStage, final, fixed, clo, adaptive, hybrid].every((v) => v >= 0)
+  const reconciled = available && [nominal, existing, baseline, ledStage, cloStage, final, fixed, clo, adaptive, hybrid].every((v) => v >= 0)
     && close(nominal - existing, baseline)
-    && close(ledStage - (hasRetainedProfile ? fixed : 0), fixedStage)
-    && close(fixedStage - clo, cloStage)
+    && close(ledStage - clo, cloStage)
     && close(components.reduce((sum, item) => sum + item.value, 0), total);
   const stack = [{ key: "residual", value: final }, ...components].filter(({ value }) => value > 0);
   const negative = components.some(({ value }) => value < 0);
@@ -103,7 +100,7 @@ export function energyBreakdown(result = {}) {
     { key: "nominal", value: nominal }, { key: "existing", value: existing === 0 ? 0 : -existing },
     { key: "baseline", value: baseline }, { key: "ledStage", value: ledStage },
     { key: "led", value: led, saving: true },
-    ...(hasRetainedProfile ? [{ key: "fixed", value: fixed, saving: true }, { key: "fixedStage", value: fixedStage }] : []),
+    ...(hasRetainedProfile ? [{ key: "fixed", value: fixed, saving: false }] : []),
     ...(result.cmsEnabled || clo !== 0 ? [{ key: "clo", value: clo, saving: true }, { key: "cloStage", value: cloStage }] : []),
     ...(result.powerAidEnabled || adaptive !== 0 ? [{ key: "adaptive", value: adaptive, saving: true }] : []),
     ...(hybrid !== 0 ? [{ key: "hybrid", value: hybrid, saving: true }] : []),
