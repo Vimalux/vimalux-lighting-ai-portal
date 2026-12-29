@@ -1,6 +1,9 @@
 // All user-facing copy for the Solution step and its equipment selectors.
 const solutionCopy = {
   en: {
+    pilotTermsTitle: "Project-specific pilot terms (not global)",
+    pilotSensorFreeLabel: "Free traffic sensor hardware for this pilot only",
+    pilotSensorFreeHint: "Appears in the PDF only when enabled for this Business Case. Installation, power, connectivity and maintenance are separate; commercial approval required.",
     smartOnline: "Smart / luminaires online", cmsRequiresSmart: "Smart Lighting is required for CMS",
     adaptiveRequiresCms: "Smart Lighting and CMS are required for Adaptive Dimming",
     warranty: "Luminaire warranty",
@@ -27,6 +30,9 @@ const solutionCopy = {
     incompatible: "incompatible / unavailable", quantity: "Quantity", remove: "Remove", 
   },
   it: {
+    pilotTermsTitle: "Condizioni specifiche del progetto pilota (non generali)",
+    pilotSensorFreeLabel: "Sensore di traffico gratuito solo per questo test",
+    pilotSensorFreeHint: "Compare nel PDF solo se attivato per questo Business Case. Posa, alimentazione, connettivita e manutenzione sono separate; serve autorizzazione commerciale.",
     smartOnline: "Smart / apparecchi online", cmsRequiresSmart: "Smart Lighting necessario per CMS",
     adaptiveRequiresCms: "Smart Lighting e CMS necessari per Adaptive Dimming",
     warranty: "Garanzia apparecchi",
@@ -53,6 +59,9 @@ const solutionCopy = {
     incompatible: "non compatibile / non disponibile", quantity: "Quantità", remove: "Rimuovi",
   },
   es: {
+    pilotTermsTitle: "Condiciones especiales de este piloto (no globales)",
+    pilotSensorFreeLabel: "Sensor de trafico gratuito solo para este piloto",
+    pilotSensorFreeHint: "Se incluye en el PDF solo si esta activado para este caso. Instalacion, energia, conectividad y mantenimiento se acuerdan por separado; requiere aprobacion comercial.",
     smartOnline: "Smart / luminarias conectadas", cmsRequiresSmart: "Se necesita Smart Lighting para activar CMS",
     adaptiveRequiresCms: "Se necesitan Smart Lighting y CMS para la regulación adaptativa",
     warranty: "Garantía de las luminarias",
@@ -79,6 +88,9 @@ const solutionCopy = {
     incompatible: "incompatible / no disponible", quantity: "Cantidad", remove: "Eliminar",
   },
   da: {
+    pilotTermsTitle: "Særlige pilotvilkår (kun denne Business Case)",
+    pilotSensorFreeLabel: "Gratis trafiksensor kun til denne pilot",
+    pilotSensorFreeHint: "Vises kun i PDF-tilbuddet, når det er aktiveret for denne Business Case. Installation, strøm, forbindelse og vedligeholdelse er særskilt; kræver kommerciel godkendelse.",
     smartOnline: "Smart / tilsluttede armaturer", cmsRequiresSmart: "Smart Lighting skal være aktiveret for CMS",
     adaptiveRequiresCms: "Smart Lighting og CMS skal være aktiveret for Adaptive Dimming",
     warranty: "Armaturgaranti",
