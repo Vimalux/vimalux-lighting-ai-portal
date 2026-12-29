@@ -30,6 +30,7 @@ test("customer PDF does not explain confidential internal price, margin or procu
 
 test("contract period is interpolated, not printed as raw literal placeholder", () => {
   const src=readFileSync(new URL("../src/preliminaryProposalV2.js",import.meta.url),"utf8");
-  assert.match(src,/totale previsto per \$\\{contractYears\\} anni/);
-  assert.doesNotMatch(src,/"[^"]*totale \$\\{contractYears\\} anni previsto/);
+  assert.ok(src.includes("totale previsto per ${contractYears} anni"));
+  assert.ok(src.includes("`Rate/CMS secondo contratto;"));
+  assert.ok(!src.includes("totale ${contractYears} anni previsto"));
 });
