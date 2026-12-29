@@ -15,7 +15,7 @@ function project({ retain=false, configured=55, ad=true }={}) {
   p.language="it";
   p.customer={...p.customer,customerType:"esco_company"};
   p.solution={...p.solution,retainExistingFixedDimming:retain,smartEnabled:true,cmsEnabled:true,powerAidEnabled:ad,
-    noLcuInstallationFee:true,cmsPortfolioPricingReferenceLuminaires:20000,freePilotTrafficSensor:true,powerAidOptionalAddOn:true,powerAidVariableReconciliationEnabled:true};
+    noLcuInstallationFee:true,cmsPortfolioPricingReferenceLuminaires:20000,powerAidOptionalAddOn:true,powerAidVariableReconciliationEnabled:true};
   p.assumptions={...p.assumptions,operatingHours:4200,energyPrice:.26,energyEscalation:2,cloPercent:10,powerAidPercent:40,
     powerAidCustomerFeePercent:20,powerAidSupplierSharePercent:70,existingMaintenance:25,newMaintenance:5,
     serviceAgreementPeriod:11,contractYears:11,powerAidServicePeriod:11,analysisPeriod:11,dealType:"cash",discountRate:5,vatRecoverability:"deductible",vatRecoverablePercent:100};
@@ -83,7 +83,8 @@ test("pilot terms and report labels include safeguards and no blank Planner page
   const r=calculateBusinessCase(project({retain:true,configured:52}),{publish:false});
   const scope=proposalSolutionScope(r,{},"it");
   assert.ok(scope.pilotRows.some(x=>x[1].includes("20.000")));
-  assert.ok(scope.pilotRows.some(x=>x[1].includes("sensore di traffico")));
+  assert.ok(scope.pilotRows.every(x=>!x[0].includes("Sensore traffico")));
+  assert.ok(buildCustomerCapexDetail(project({retain:true,configured:52}),r).luminaires.length>0);
   assert.ok(scope.pilotRows.some(x=>x[1].includes("0 EUR/nodo")));
   const pdf=readFileSync(new URL("../src/preliminaryProposalV2.js",import.meta.url),"utf8");
   const cap=readFileSync(new URL("../src/capexProposalPage.js",import.meta.url),"utf8");

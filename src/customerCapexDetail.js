@@ -1,4 +1,5 @@
 import { partnerEquipmentPricingRows } from "./partnerEquipment.js";
+import { reportMoney, reportNumber } from "./reportPresentation.js";
 
 const safe = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const positive = (value) => Math.max(0, safe(value));
@@ -68,7 +69,11 @@ export function buildCustomerCapexDetail(project, calculated, tolerance = 1) {
     .forEach((row) => {
       const quantity = positive(row.q);
       const total = positive(row.total);
-      if (!quantity || !total) return;
+      const overrides = project?.pricing?.overrides?.[row.productId] || {};
+      const explicitlyFree = quantity > 0 && total === 0
+        && Object.prototype.hasOwnProperty.call(overrides, row.key)
+        && Number(overrides[row.key]) === 0;
+      if (!quantity || (!total && !explicitlyFree)) return;
       components.push({
         category: "partner_equipment",
         name: String(row.label || "Componente partner")
@@ -87,7 +92,11 @@ export function buildCustomerCapexDetail(project, calculated, tolerance = 1) {
     const quantity = positive(item?.quantity);
     const unitPrice = positive(item?.unitSalesPrice);
     const total = quantity * unitPrice;
-    if (!quantity || !total) return;
+    // An explicitly quoted EUR 0 item belongs in the customer bill of materials.
+    // Avoid inventing such a line from empty default UI rows.
+    const freeButSpecified = quantity > 0 && unitPrice === 0
+      && String(item?.description || "").trim().length > 0;
+    if (!quantity || (!total && !freeButSpecified)) return;
     components.push({
       category: "additional",
       name: String(item?.description || item?.note || "Voce CAPEX aggiuntiva").trim(),
@@ -130,4 +139,26 @@ export function buildCustomerCapexDetail(project, calculated, tolerance = 1) {
     totalLuminaireQuantity: luminaires.reduce((sum, row) => sum + row.quantity, 0),
     hybridLuminaireQuantity: luminaires.filter((row) => row.type === "Hybrid").reduce((sum, row) => sum + row.quantity, 0),
   };
+}
+
+
+// The first commercial investment table should show the real lamps, their
+// configured wattages and all priced project items (including a deliberate EUR 0).
+// The detailed technical appendix remains available for customers who need it.
+export function buildItemizedProposalCapexRows(project, calculated, lang = "it") {
+  const d = buildCustomerCapexDetail(project, calculated);
+  const it = lang === "it";
+  const rows = [
+    ...d.luminaires.map(row => [
+      `${row.name} (${reportNumber(row.nominalWattage || row.wattage, 0, lang)} W nom. / ${reportNumber(row.wattage, 0, lang)} W ${it ? "config." : "configured"})`,
+      reportNumber(row.quantity, 0, lang), "pz",
+      reportMoney(row.unitPrice, lang), reportMoney(row.total, lang),
+    ]),
+    ...d.components.map(row => [
+      row.name, reportNumber(row.quantity, Number.isInteger(row.quantity) ? 0 : 2, lang),
+      row.unit, reportMoney(row.unitPrice, lang), reportMoney(row.total, lang),
+    ]),
+    [it ? "CAPEX totale" : "Total CAPEX", "", "", "", reportMoney(d.totalCapex, lang)],
+  ];
+  return { ...d, rows };
 }
