@@ -82,15 +82,20 @@ test("PowerAiD is optional and its fee disappears when switched off",()=>{
 test("pilot terms and report labels include safeguards and no blank Planner page",()=>{
   const r=calculateBusinessCase(project({retain:true,configured:52}),{publish:false});
   const scope=proposalSolutionScope(r,{},"it");
-  assert.ok(scope.pilotRows.some(x=>x[1].includes("20.000")));
+  assert.ok(scope.scopeRows.some(x=>x[0].includes("Canone CMS")));
+  assert.ok(scope.scopeRows.every(x=>!x[1].includes("20.000")));
+  assert.ok(scope.existingDimmingRows[0][1].includes("kWh/anno"));
+  assert.ok(scope.existingDimmingRows[1][1].includes("nuove") || scope.existingDimmingRows[1][1].includes("nuovo"));
   assert.ok(scope.pilotRows.every(x=>!x[0].includes("Sensore traffico")));
   assert.ok(buildCustomerCapexDetail(project({retain:true,configured:52}),r).luminaires.length>0);
-  assert.ok(scope.pilotRows.some(x=>x[1].includes("0 EUR/nodo")));
+  // A no-charge statement must not come from a stale pilot flag while
+  // implementation CAPEX still has a nonzero price in the model.
+  assert.equal(scope.scopeRows.some(x=>x[0] === "Configurazione LCU"), r.implementationCapex === 0);
   const pdf=readFileSync(new URL("../src/preliminaryProposalV2.js",import.meta.url),"utf8");
   const cap=readFileSync(new URL("../src/capexProposalPage.js",import.meta.url),"utf8");
   assert.ok(pdf.includes("plannerClose"));
   assert.ok(!pdf.includes('beginSection(it ? "Passaggio a VIMALUX Planner"'));
-  assert.ok(pdf.includes("scope.pilotRows"));
+  assert.ok(pdf.includes("scope.scopeRows"));
   assert.ok(pdf.includes("conguaglio annuo"));
   assert.ok(cap.includes("W nom./config."));
 });
