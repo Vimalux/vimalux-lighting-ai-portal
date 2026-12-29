@@ -73,7 +73,7 @@ test("Free sensor toggle is absent; the main preliminary CAPEX section uses item
   assert.equal(app.includes('update(["solution","freePilotTrafficSensor"]'),false);
   assert.match(pdf,/buildItemizedProposalCapexRows/);
   assert.match(pdf,/body: investmentRows/);
-  assert.match(pdf,/Quota di calcolo PowerAiD:/);
+  assert.match(pdf,/Quota di calcolo Adaptive Dimming:/);
   assert.ok(pdf.includes("doc.__vimaluxProposalAssumptionsEndY"));
 });
 
