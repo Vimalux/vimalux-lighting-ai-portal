@@ -59,24 +59,16 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   const assumptionsEnd = Number(doc.__vimaluxProposalAssumptionsEndY);
   const assumptionsPage = Number(doc.__vimaluxProposalAssumptionsPage);
   const shareAssumptionsPage = Number.isFinite(assumptionsEnd)
-    && assumptionsEnd > 0 && assumptionsEnd < 112
+    && assumptionsEnd > 0 && assumptionsEnd < 130
     && assumptionsPage === doc.getNumberOfPages();
   if (!shareAssumptionsPage) doc.addPage();
   const top = shareAssumptionsPage ? Math.max(20, assumptionsEnd + 11) : 20;
   section(it ? "Apparecchi proposti e dettaglio CAPEX" : "Proposed luminaires and CAPEX detail", top);
-  const hasHybrid = detail.hybridLuminaireQuantity > 0;
-  const luminaireSummary = luminaireMixSummary(detail, lang);
-  const luminaireSectionTitle = it
-    ? (hasHybrid ? "Apparecchi LED / Hybrid" : "Apparecchi LED")
-    : (hasHybrid ? "LED / Hybrid luminaires" : "LED luminaires");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
-  doc.setTextColor(...navy);
-  doc.text(luminaireSummary, 14, top + 8);
-
-  section(luminaireSectionTitle, top + 19);
+  // One clear subsection label for LED, Hybrid, or mixed projects.
+  // Avoid the duplicate "45 apparecchi LED" / "Apparecchi LED" headings.
+  section(luminaireMixSummary(detail, lang), top + 11);
   tableRenderer(doc, {
-    startY: top + 24,
+    startY: top + 17,
     theme: "grid",
     head: [[it ? "Prodotto / modello" : "Product / model", it ? "Tipo" : "Type", it ? "W nom./config." : "W nom./configured", it ? "Quantità" : "Quantity", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
     body: [
