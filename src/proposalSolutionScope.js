@@ -45,7 +45,7 @@ export function proposalSolutionScope(calculated = {}, legacy = {}, language = '
   }
 
   const originalProfile = it
-    ? `Profilo esistente gia incluso nella baseline: ${fmt(existingSaving, language, 0)} kWh/anno (${fmt(existingPercent, language)}% del consumo nominale esistente). Non attribuito a VIMALUX; da confermare in sito.`
+    ? `Profilo configurato già incluso nel consumo di riferimento: ${fmt(existingSaving, language, 0)} kWh/anno (${fmt(existingPercent, language)}% del consumo nominale esistente). Non attribuito a VIMALUX; da confermare in sito.`
     : `Existing schedule already included in baseline: ${fmt(existingSaving, language, 0)} kWh/year (${fmt(existingPercent, language)}% of existing nominal consumption). Not credited to VIMALUX; verify on site.`;
   const retainedProfile = keepProfile
     ? (it
