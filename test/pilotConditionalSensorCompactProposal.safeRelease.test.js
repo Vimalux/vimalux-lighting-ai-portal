@@ -40,7 +40,7 @@ test("An explicit project CAPEX item priced EUR 0 is visible without changing cu
   const r=calculateBusinessCase(p,{publish:false});
   const itemized=buildItemizedProposalCapexRows(p,r,"it");
   assert.ok(itemized.reconciles);
-  const lampRows=itemized.rows.filter(([label])=>/W nom\\. \\/ /.test(label));
+  const lampRows=itemized.rows.filter(([label])=>label.includes("W nom."));
   assert.ok(lampRows.length>=1,"LED product rows must be visible in the main proposal");
   const free=itemized.rows.filter(([label])=>label.startsWith("Sensore traffico PowerAiD"));
   assert.equal(free.length,1);
@@ -70,11 +70,11 @@ test("Free sensor toggle is absent; the main preliminary CAPEX section uses item
   const app=readFileSync(new URL("../src/App.jsx",import.meta.url),"utf8");
   const pdf=readFileSync(new URL("../src/preliminaryProposalV2.js",import.meta.url),"utf8");
   assert.doesNotMatch(app,/data-testid="project-specific-pilot-sensor"/);
-  assert.doesNotMatch(app,/update\\(\\["solution","freePilotTrafficSensor"\\]/);
+  assert.equal(app.includes('update(["solution","freePilotTrafficSensor"]'),false);
   assert.match(pdf,/buildItemizedProposalCapexRows/);
   assert.match(pdf,/body: investmentRows/);
   assert.match(pdf,/Acconto prudenziale iniziale stimato al/);
-  assert.match(pdf,/doc\\.__vimaluxProposalAssumptionsEndY/);
+  assert.ok(pdf.includes("doc.__vimaluxProposalAssumptionsEndY"));
 });
 
 test("CAPEX tables reuse a short assumptions page instead of creating a mostly empty extra page",()=>{
