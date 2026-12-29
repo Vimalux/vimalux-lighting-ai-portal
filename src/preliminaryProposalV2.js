@@ -123,7 +123,7 @@ export function generatePdf(row, version) {
   const date = new Date().toLocaleDateString({ it: "it-IT", en: "en-GB", es: "es-ES", da: "da-DK" }[lang]);
   const contractYears = Math.round(Number(calculated.serviceAgreementPeriod) || Number(result.contractYears) || Number(project.assumptions?.serviceAgreementPeriod) || 0);
   const analysisYears = Math.round(Number(calculated.analysisPeriod) || contractYears);
-  const powerAidYears = project.solution?.powerAidEnabled ? Math.max(1, Math.min(contractYears, Math.round(Number(project.assumptions?.powerAidServicePeriod) || 10))) : 0;
+  const powerAidYears = project.solution?.powerAidEnabled ? Math.max(1, Math.min(contractYears, Math.round(Number(calculated.powerAidServicePeriod) || contractYears))) : 0;
   const energyEscalation = Number(project.assumptions?.energyEscalation) || 0;
   const scope = proposalSolutionScope(calculated, result, lang);
   const variableAdaptiveFee = calculated.powerAidVariableReconciliationEnabled === true;
@@ -319,10 +319,10 @@ export function generatePdf(row, version) {
       ["CMS", project.solution?.cmsEnabled ? (it ? "Monitoraggio, allarmi e gestione remota" : "Monitoring, alarms and remote management") : (it ? "Non incluso" : "Not included")],
       ["Adaptive Dimming", calculated.powerAidEnabled ? scope.adaptiveNoteRows?.[0]?.[1] || scope.adaptive : scope.adaptive],
       ...scope.existingDimmingRows,
-      ...(scope.pilotRows || []),
+      ...(scope.scopeRows || scope.pilotRows || []),
       ...(project.solution?.powerAidEnabled && variableAdaptiveFee ? [[it ? "Adaptive Dimming - Energy Savings as a Service" : "Adaptive Dimming - Energy Savings as a Service", it
-        ? `Acconto prudenziale iniziale stimato al ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del valore del risparmio AD aggiuntivo previsto. La quota definitiva verra concordata nel contratto; conguaglio annuale su kWh verificati e prezzo energia concordato. Non e un canone fisso.`
-        : `Conservative initial advance estimated at ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of projected incremental AD savings value. Final share subject to contract; annual true-up on verified incremental kWh and agreed energy tariff. Not a fixed fee.`]] : []),
+        ? `Quota di calcolo Adaptive Dimming: ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del valore del risparmio AD incrementale stimato, definita nelle ipotesi di questo Business Case e applicata alle annualita previste. Gli importi sono acconti previsionali, con conguaglio annuale su kWh verificati e prezzo energia concordato. Se la quota contrattuale definitiva sara diversa, occorre aggiornare il Business Case.`
+        : `Adaptive Dimming scenario fee share: ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of projected incremental AD savings value, set in this Business Case and applied throughout forecast years. Amounts are provisional advances with annual reconciliation on verified kWh and agreed energy tariff. If the agreed contractual share differs, recalculate the Business Case.`]] : []),
     ],
     headStyles: tableHead, alternateRowStyles: { fillColor: light }, styles: { font: "helvetica", fontSize: 7.6, cellPadding: 1.25 },
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 48, halign: "left" }, 1: { halign: "left" } },
@@ -404,7 +404,7 @@ export function generatePdf(row, version) {
       [it ? "Durata CMS" : "CMS service term", `${contractYears} ${yearUnit}`],
       ...(project.solution?.powerAidEnabled ? [[it ? "Durata Adaptive Dimming" : "Adaptive Dimming service term", `${powerAidYears} ${yearUnit}`]] : []),
       [it ? "Indicizzazione pagamento cliente" : "Customer payment indexation", project.solution?.powerAidEnabled && variableAdaptiveFee
-        ? (it ? "Rate/CMS secondo contratto; Adaptive Dimming variabile con acconti e conguaglio annuo sui risparmi incrementali verificati (il totale 11 anni e una proiezione, non un canone fisso)." : "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).")
+        ? (it ? "Rate/CMS secondo contratto; Adaptive Dimming variabile con acconti e conguaglio annuo sui risparmi incrementali verificati (totale ${contractYears} anni previsto, non canone fisso)." : "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).")
         : (it ? "Nessuna: rate e canoni fissi per i rispettivi periodi contrattuali" : "None: instalments and service fees fixed for their respective contractual terms")],
       [it ? "Modello commerciale" : "Commercial model", displayDealType],
       [it ? "Garanzia apparecchi" : "Luminaire warranty", warrantyLabel(project, lang)],
@@ -413,7 +413,7 @@ export function generatePdf(row, version) {
           ? `Garanzia apparecchi: ${Math.round(project.solution.warrantyYears)} anni; contratto: ${contractYears} anni. Gli anni restanti richiedono copertura economica o condizioni di manutenzione concordate.`
           : `Luminaire warranty: ${Math.round(project.solution.warrantyYears)} years; service term: ${contractYears} years. Remaining years require an agreed maintenance or risk provision.`]] : []),
       [it ? "Manutenzione - ipotesi" : "Maintenance - assumption", it
-        ? `Costo storico ${number(project.assumptions?.existingMaintenance,0,lang)} EUR/PL/anno; costo stimato dopo intervento ${number(project.assumptions?.newMaintenance,0,lang)} EUR/PL/anno. Da verificare con Molinaro.`
+        ? `Costo storico ${number(project.assumptions?.existingMaintenance,0,lang)} EUR/PL/anno; costo stimato dopo intervento ${number(project.assumptions?.newMaintenance,0,lang)} EUR/PL/anno. Da verificare con il gestore sulla base dei dati di manutenzione.`
         : `Historical cost ${number(project.assumptions?.existingMaintenance,0,lang)} EUR/point/year; estimated post-upgrade ${number(project.assumptions?.newMaintenance,0,lang)} EUR/point/year. Validate with operator.`],
     ],
     headStyles: tableHead, alternateRowStyles: { fillColor: light }, styles: { font: "helvetica", fontSize: 6.8, cellPadding: 0.8 },
