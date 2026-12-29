@@ -26,6 +26,7 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   const light = options.light || [248, 250, 252];
   const calculated = calculateBusinessCase(applyWarrantyPricing(project));
   const detail = buildCustomerCapexDetail(project, calculated);
+  const tableRenderer = typeof autoTable === "function" ? autoTable : autoTable?.default || autoTable?.autoTable;
   if (!detail.luminaires.length && !detail.components.length) return calculated;
 
   const section = (title, y) => {
@@ -36,14 +37,23 @@ export function appendCapexProposalPage(doc, project, options = {}) {
     doc.setTextColor(...navy);
   };
 
-  doc.addPage();
-  section(it ? "Apparecchi proposti e dettaglio CAPEX" : "Proposed luminaires and CAPEX detail", 20);
+  // A short assumptions table previously occupied an entire page. Reuse its
+  // remaining space for the CAPEX breakdown when both sections fit safely.
+  // Long tables/large assortments continue on new pages via autoTable.
+  const assumptionsEnd = Number(doc.__vimaluxProposalAssumptionsEndY);
+  const assumptionsPage = Number(doc.__vimaluxProposalAssumptionsPage);
+  const shareAssumptionsPage = Number.isFinite(assumptionsEnd)
+    && assumptionsEnd > 0 && assumptionsEnd < 112
+    && assumptionsPage === doc.getNumberOfPages();
+  if (!shareAssumptionsPage) doc.addPage();
+  const top = shareAssumptionsPage ? Math.max(20, assumptionsEnd + 11) : 20;
+  section(it ? "Apparecchi proposti e dettaglio CAPEX" : "Proposed luminaires and CAPEX detail", top);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.2);
   doc.setTextColor(...muted);
   doc.text(it
     ? "Il dettaglio riporta esclusivamente quantità e prezzi di vendita inclusi nel Business Case. Costi interni, margini e prezzi di acquisto non sono mostrati."
-    : "This detail shows only quantities and customer sales prices included in the Business Case. Internal costs, margins and purchase prices are not shown.", 14, 28, { maxWidth: 182 });
+    : "This detail shows only quantities and customer sales prices included in the Business Case. Internal costs, margins and purchase prices are not shown.", 14, top + 8, { maxWidth: 182 });
 
   const standardQty = Math.max(0, detail.totalLuminaireQuantity - detail.hybridLuminaireQuantity);
   const hasHybrid = detail.hybridLuminaireQuantity > 0;
@@ -60,11 +70,11 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(...navy);
-  doc.text(luminaireSummary, 14, 37);
+  doc.text(luminaireSummary, 14, top + 17);
 
-  section(luminaireSectionTitle, 48);
-  autoTable(doc, {
-    startY: 53,
+  section(luminaireSectionTitle, top + 28);
+  tableRenderer(doc, {
+    startY: top + 33,
     theme: "grid",
     head: [[it ? "Prodotto / modello" : "Product / model", it ? "Tipo" : "Type", it ? "W nom./config." : "W nom./configured", it ? "Quantità" : "Quantity", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
     body: [
@@ -91,7 +101,7 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   const componentBody = detail.components.map((row) => tableRow(row, lang));
   componentBody.push([it ? "Subtotale altri CAPEX" : "Other CAPEX subtotal", "", "", "", money(detail.componentSubtotal, lang)]);
   componentBody.push([it ? "CAPEX totale" : "Total CAPEX", "", "", "", money(detail.totalCapex, lang)]);
-  autoTable(doc, {
+  tableRenderer(doc, {
     startY: y + 5,
     theme: "grid",
     head: [[it ? "Voce" : "Item", it ? "Quantità" : "Quantity", it ? "Unità" : "Unit", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
@@ -109,7 +119,7 @@ export function appendCapexProposalPage(doc, project, options = {}) {
     margin: { left: 14, right: 14, bottom: 22 },
   });
 
-  const noteY = Math.min(269, doc.lastAutoTable.finalY + 8);
+  const noteY = Math.min(268, doc.lastAutoTable.finalY + 8);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.8);
   doc.setTextColor(...muted);
