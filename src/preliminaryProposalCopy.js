@@ -4,6 +4,9 @@ import { customerVatDisclosure } from "./customerVatProfile.js";
 // report. Keep its own copy complete; never infer its language from the UI.
 const translations = {
   es: {
+    "Projected total customer payments": "Pagos totales previstos",
+    "After-warranty period": "Período posterior a la garantía",
+    "Maintenance - assumption": "Mantenimiento - hipótesis",
     "Municipality concerned": "Municipio del proyecto",
     "Commercial pilot recipient shown for information; the legal name and contracting party must be confirmed before execution.": "Destinatario comercial indicativo del piloto; confirmar la razón social y la parte contratante antes de firmar.",
     "Adaptive Dimming - Energy Savings as a Service": "PowerAiD - ahorro energético como servicio",
@@ -93,6 +96,9 @@ const translations = {
     "Adaptive Dimming adaptive optimization": "optimización mediante regulación adaptativa",
   },
   da: {
+    "Projected total customer payments": "Forventede samlede kundebetalinger",
+    "After-warranty period": "Periode uden armaturgaranti",
+    "Maintenance - assumption": "Vedligeholdelse - forudsætning",
     "Municipality concerned": "Kommune for pilotprojektet",
     "Commercial pilot recipient shown for information; the legal name and contracting party must be confirmed before execution.": "Foreløbig kommerciel modtager af piloten. Juridisk selskabsnavn og kontraktpart skal bekræftes inden underskrift.",
     "Adaptive Dimming - Energy Savings as a Service": "PowerAiD - energibesparelse som service",
