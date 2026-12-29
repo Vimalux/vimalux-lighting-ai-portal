@@ -404,7 +404,7 @@ export function generatePdf(row, version) {
       [it ? "Durata CMS" : "CMS service term", `${contractYears} ${yearUnit}`],
       ...(project.solution?.powerAidEnabled ? [[it ? "Durata Adaptive Dimming" : "Adaptive Dimming service term", `${powerAidYears} ${yearUnit}`]] : []),
       [it ? "Indicizzazione pagamento cliente" : "Customer payment indexation", project.solution?.powerAidEnabled && variableAdaptiveFee
-        ? (it ? "Rate/CMS secondo contratto; Adaptive Dimming variabile con acconti e conguaglio annuo sui risparmi incrementali verificati (totale ${contractYears} anni previsto, non canone fisso)." : "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).")
+        ? (it ? `Rate/CMS secondo contratto; Adaptive Dimming variabile con acconti e conguaglio annuo sui risparmi incrementali verificati (totale previsto per ${contractYears} anni; la quota AD non e un canone fisso).` : "Finance/CMS per agreement; Adaptive Dimming variable, advance with annual true-up on verified incremental savings (contract total is a projection, not a fixed fee).")
         : (it ? "Nessuna: rate e canoni fissi per i rispettivi periodi contrattuali" : "None: instalments and service fees fixed for their respective contractual terms")],
       [it ? "Modello commerciale" : "Commercial model", displayDealType],
       [it ? "Garanzia apparecchi" : "Luminaire warranty", warrantyLabel(project, lang)],
