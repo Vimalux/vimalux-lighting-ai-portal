@@ -3,6 +3,7 @@ import { energySummaryText } from "./customerEnergyPdf.js";
 import { annualServiceFeeBreakdown, energyLabels } from "./customerEnergyBreakdown.js";
 import { proposalSolutionScope } from "./proposalSolutionScope.js";
 import { buildItemizedProposalCapexRows } from "./customerCapexDetail.js";
+import { keyAssumptionsTableLayout } from "./proposalPage3Layout.js";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "./supabase.js";
@@ -416,8 +417,9 @@ export function generatePdf(row, version) {
         ? `Costo storico ${number(project.assumptions?.existingMaintenance,0,lang)} EUR/PL/anno; costo stimato dopo intervento ${number(project.assumptions?.newMaintenance,0,lang)} EUR/PL/anno. Da verificare con il gestore sulla base dei dati di manutenzione.`
         : `Historical cost ${number(project.assumptions?.existingMaintenance,0,lang)} EUR/point/year; estimated post-upgrade ${number(project.assumptions?.newMaintenance,0,lang)} EUR/point/year. Validate with operator.`],
     ],
-    headStyles: tableHead, alternateRowStyles: { fillColor: light }, styles: { font: "helvetica", fontSize: 6.8, cellPadding: 0.8 },
-    ...alignedTable({ 0: "left", 1: "right" }),
+    headStyles: tableHead,
+    alternateRowStyles: { fillColor: light },
+    ...keyAssumptionsTableLayout(),
     margin: { left: 14, right: 14, bottom: 18 },
   });
 

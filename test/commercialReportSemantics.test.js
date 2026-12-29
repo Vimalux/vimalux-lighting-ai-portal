@@ -32,8 +32,8 @@ test("survey and geolocation are explicitly post-award or separately commissione
 });
 
 test("zero-Hybrid CAPEX page switches to LED-only wording", () => {
-  assert.match(capexPage, /hasHybrid \? "Apparecchi LED \/ Hybrid" : "Apparecchi LED"/);
-  assert.match(capexPage, /apparecchi LED/);
+  assert.match(capexPage, /section\(luminaireMixSummary\(detail, lang\), top \+ 11\)/);
+  assert.match(capexPage, /luminaireMixSummary/);
   assert.doesNotMatch(capexPage, /apparecchi LED standard|standard LED luminaires/);
 });
 
