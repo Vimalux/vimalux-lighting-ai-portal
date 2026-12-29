@@ -26,6 +26,7 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   const light = options.light || [248, 250, 252];
   const calculated = calculateBusinessCase(applyWarrantyPricing(project));
   const detail = buildCustomerCapexDetail(project, calculated);
+  const tableRenderer = typeof autoTable === "function" ? autoTable : autoTable?.default || autoTable?.autoTable;
   if (!detail.luminaires.length && !detail.components.length) return calculated;
 
   const section = (title, y) => {
@@ -72,7 +73,7 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   doc.text(luminaireSummary, 14, top + 17);
 
   section(luminaireSectionTitle, top + 28);
-  autoTable(doc, {
+  tableRenderer(doc, {
     startY: top + 33,
     theme: "grid",
     head: [[it ? "Prodotto / modello" : "Product / model", it ? "Tipo" : "Type", it ? "W nom./config." : "W nom./configured", it ? "Quantità" : "Quantity", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
@@ -100,7 +101,7 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   const componentBody = detail.components.map((row) => tableRow(row, lang));
   componentBody.push([it ? "Subtotale altri CAPEX" : "Other CAPEX subtotal", "", "", "", money(detail.componentSubtotal, lang)]);
   componentBody.push([it ? "CAPEX totale" : "Total CAPEX", "", "", "", money(detail.totalCapex, lang)]);
-  autoTable(doc, {
+  tableRenderer(doc, {
     startY: y + 5,
     theme: "grid",
     head: [[it ? "Voce" : "Item", it ? "Quantità" : "Quantity", it ? "Unità" : "Unit", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
