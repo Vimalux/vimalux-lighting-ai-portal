@@ -317,7 +317,7 @@ export function generatePdf(row, version) {
       ...scope.existingDimmingRows,
       ...(scope.pilotRows || []),
       ...(project.solution?.powerAidEnabled && variableAdaptiveFee ? [[it ? "Adaptive Dimming - Energy Savings as a Service" : "Adaptive Dimming - Energy Savings as a Service", it
-        ? `Acconto prudenziale iniziale stimato al ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del valore del risparmio AD aggiuntivo previsto. La quota definitiva verra concordata nel contratto; conguaglio annuale sul risparmio verificato e sul prezzo energia pattuito. Non e un canone fisso.`
+        ? `Acconto prudenziale iniziale stimato al ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del valore del risparmio AD aggiuntivo previsto. La quota definitiva verra concordata nel contratto; conguaglio annuale su kWh verificati e prezzo energia concordato. Non e un canone fisso.`
         : `Conservative initial advance estimated at ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of projected incremental AD savings value. Final share subject to contract; annual true-up on verified incremental kWh and agreed energy tariff. Not a fixed fee.`]] : []),
     ],
     headStyles: tableHead, alternateRowStyles: { fillColor: light }, styles: { font: "helvetica", fontSize: 7.6, cellPadding: 1.25 },
