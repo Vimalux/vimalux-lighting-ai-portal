@@ -37,6 +37,7 @@ export function normalizeAdditionalCost(item = {}) {
     unit: String(item.unit || "pz"),
     unitCost: positive(item.unitCost),
     unitSalesPrice: positive(item.unitSalesPrice),
+    unitSalesPriceManual: item.unitSalesPriceManual === true,
     note: String(item.note || ""),
   };
 }
@@ -47,12 +48,14 @@ export function normalizeAdditionalCost(item = {}) {
 // supplier-cost edits preserve the manual customer price.
 export function updateAdminAdditionalCostField(row = {}, key, value) {
   const next = { ...row, [key]: value };
+  if (key === "unitSalesPrice") return { ...next, unitSalesPriceManual: true };
   if (key !== "unitCost") return next;
 
   const previousCost = positive(row.unitCost);
   const previousSalesPrice = positive(row.unitSalesPrice);
   const nextCost = positive(value);
-  const salesPriceWasAutomatic = previousSalesPrice <= 0 || previousSalesPrice === previousCost;
+  const salesPriceWasAutomatic = row.unitSalesPriceManual !== true
+    && (previousSalesPrice <= 0 || previousSalesPrice === previousCost);
   if (salesPriceWasAutomatic) next.unitSalesPrice = nextCost;
   return next;
 }

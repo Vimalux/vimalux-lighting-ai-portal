@@ -2,6 +2,7 @@ import { customerCashMetrics, customerCashBasis, customerCashLabels } from "./cu
 import { energySummaryText } from "./customerEnergyPdf.js";
 import { annualServiceFeeBreakdown, energyLabels } from "./customerEnergyBreakdown.js";
 import { proposalSolutionScope } from "./proposalSolutionScope.js";
+import { buildItemizedProposalCapexRows } from "./customerCapexDetail.js";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "./supabase.js";
@@ -133,6 +134,9 @@ export function generatePdf(row, version) {
   const energySaving = Number(calculated.energySaving ?? result.annualEnergySavingEUR) || 0;
   const netBenefit = cashMetrics.annualNet;
   const capexBreakdown = buildCustomerCapexRows(project, Number(calculated.totalCapex ?? result.capex) || 0, lang, calculated.additionalCapexSales ?? result.additionalCapexSales);
+  const itemizedCapex = buildItemizedProposalCapexRows(project, calculated, lang);
+  const investmentRows = itemizedCapex.reconciles && itemizedCapex.totalLuminaireQuantity > 0
+    ? itemizedCapex.rows : capexBreakdown.rows;
   const dealType = String(calculated.dealType || project.assumptions?.dealType || "cash").toLowerCase();
   const displayDealType = ({
     it: { cash: "Acquisto diretto", finance: "Finanziamento", noleggio_operativo: "Noleggio operativo / LaaS" },
@@ -370,7 +374,7 @@ export function generatePdf(row, version) {
     startY: y + 4,
     theme: "grid",
     head: [[it ? "Voce" : "Item", it ? "Quantità" : "Quantity", it ? "Unità" : "Unit", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
-    body: capexBreakdown.rows,
+    body: investmentRows,
     headStyles: tableHead,
     alternateRowStyles: { fillColor: light },
     styles: { font: "helvetica", fontSize: 6.8, cellPadding: 0.9, overflow: "linebreak" },
@@ -383,7 +387,7 @@ export function generatePdf(row, version) {
     },
     didParseCell: mergeTableHooks(
       alignedTable({ 0: "left", 1: "right", 2: "left", 3: "right", 4: "right" }).didParseCell,
-      (data) => { if (data.section === "body" && data.row.index === capexBreakdown.rows.length - 1) data.cell.styles.fontStyle = "bold"; },
+      (data) => { if (data.section === "body" && data.row.index === investmentRows.length - 1) data.cell.styles.fontStyle = "bold"; },
     ),
     margin: { left: 14, right: 14, bottom: 18 },
   });

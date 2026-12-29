@@ -28,7 +28,6 @@ export function calculateBusinessCase(project) {
   const proposalPilot = {
     noLcuInstallationFee: project.solution.noLcuInstallationFee === true,
     cmsVolumeBasis: positive(project.solution.cmsPortfolioPricingReferenceLuminaires),
-    trafficSensorFree: project.solution.freePilotTrafficSensor === true,
     powerAidOptionalAddOn: project.solution.powerAidOptionalAddOn === true,
   };
   const ledById = Object.fromEntries(project.catalogue.led.map((p) => [p.id, p]));

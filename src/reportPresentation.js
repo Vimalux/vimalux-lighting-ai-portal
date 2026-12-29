@@ -77,7 +77,8 @@ export function buildCustomerCapexRows(project, totalCapex, lang = "en", expecte
         total: quantity * unitSalesPrice,
       };
     })
-    .filter((item) => item.total > 0);
+    .filter((item) => item.quantity > 0 && (item.total > 0
+      || (item.unitSalesPrice === 0 && String(item.description || "").trim().length > 0)));
 
   const additionsTotal = additions.reduce((sum, item) => sum + item.total, 0);
   if (expectedAdditionalCapex != null && Number.isFinite(Number(expectedAdditionalCapex)) && Math.abs(additionsTotal - Number(expectedAdditionalCapex)) > tolerance) {
