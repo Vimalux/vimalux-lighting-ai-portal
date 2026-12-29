@@ -18,7 +18,7 @@ export function proposalSolutionScope(calculated = {}, legacy = {}, language = '
   // This is a per-Business-Case exception. Never infer a free sensor merely
   // from PowerAiD activation, CMS volume, or Molinaro-like project names.
   if (pilot.trafficSensorFree === true) pilotRows.push([it ? "Sensore traffico - solo questo test" : "Traffic sensor - this pilot only", it
-    ? "Sensore di traffico fornito gratuitamente solo per il presente progetto pilota (prezzo di acquisto 0 EUR). Posa, alimentazione, connettivita e manutenzione da definire separatamente. Nessuna estensione automatica ad altri Comuni."
+    ? "Fornitura del sensore di traffico gratuita solo per il presente progetto pilota (prezzo di acquisto 0 EUR). Posa, alimentazione, connettivita e manutenzione da definire separatamente. Nessuna estensione automatica ad altri Comuni."
     : "Traffic sensor hardware supplied free only for this specific pilot (EUR 0 purchase price). Installation, power, connectivity and maintenance to be agreed separately. Not a general offer for other municipalities."]);
   if (pilot.powerAidOptionalAddOn && calculated.powerAidEnabled) pilotRows.push([it ? "Attivazione Adaptive Dimming" : "Adaptive Dimming activation", it
     ? "Servizio aggiuntivo attivabile anche dopo LED/CMS. La presente simulazione include risparmi e acconti AD dall'anno 1; attivazione successiva richiede ricalcolo del cash flow."
