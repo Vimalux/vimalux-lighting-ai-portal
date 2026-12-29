@@ -33,7 +33,8 @@ test("survey and geolocation are explicitly post-award or separately commissione
 
 test("zero-Hybrid CAPEX page switches to LED-only wording", () => {
   assert.match(capexPage, /hasHybrid \? "Apparecchi LED \/ Hybrid" : "Apparecchi LED"/);
-  assert.match(capexPage, /apparecchi LED standard/);
+  assert.match(capexPage, /apparecchi LED/);
+  assert.doesNotMatch(capexPage, /apparecchi LED standard|standard LED luminaires/);
 });
 
 test("LaaS cash-flow labels canone and included OPEX explicitly", () => {

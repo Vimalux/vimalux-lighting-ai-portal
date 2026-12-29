@@ -7,6 +7,22 @@ import { alignedTable, reportMoney, reportNumber } from "./reportPresentation.js
 const money = reportMoney;
 const number = reportNumber;
 
+// Product-specific technology is determined from the luminaire rows, never
+// from a generic 'standard' label. The product table below already names each
+// model and distinguishes LED from Hybrid.
+export function luminaireMixSummary(detail = {}, lang = "it") {
+  const total = Math.max(0, Math.round(Number(detail.totalLuminaireQuantity) || 0));
+  const hybrid = Math.min(total, Math.max(0, Math.round(Number(detail.hybridLuminaireQuantity) || 0)));
+  const led = total - hybrid;
+  const n = value => reportNumber(value, 0, lang);
+  const it = lang === "it";
+  if (hybrid && led) return it
+    ? `${n(total)} apparecchi (${n(led)} LED, ${n(hybrid)} Hybrid)`
+    : `${n(total)} luminaires (${n(led)} LED, ${n(hybrid)} Hybrid)`;
+  if (hybrid) return it ? `${n(hybrid)} apparecchi Hybrid` : `${n(hybrid)} Hybrid luminaires`;
+  return it ? `${n(total)} apparecchi LED` : `${n(total)} LED luminaires`;
+}
+
 function tableRow(row, lang) {
   return [
     row.name,
@@ -48,33 +64,19 @@ export function appendCapexProposalPage(doc, project, options = {}) {
   if (!shareAssumptionsPage) doc.addPage();
   const top = shareAssumptionsPage ? Math.max(20, assumptionsEnd + 11) : 20;
   section(it ? "Apparecchi proposti e dettaglio CAPEX" : "Proposed luminaires and CAPEX detail", top);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.2);
-  doc.setTextColor(...muted);
-  doc.text(it
-    ? "Il dettaglio riporta esclusivamente quantità e prezzi di vendita inclusi nel Business Case. Costi interni, margini e prezzi di acquisto non sono mostrati."
-    : "This detail shows only quantities and customer sales prices included in the Business Case. Internal costs, margins and purchase prices are not shown.", 14, top + 8, { maxWidth: 182 });
-
-  const standardQty = Math.max(0, detail.totalLuminaireQuantity - detail.hybridLuminaireQuantity);
   const hasHybrid = detail.hybridLuminaireQuantity > 0;
-  const luminaireSummary = it
-    ? hasHybrid
-      ? `${number(detail.totalLuminaireQuantity, 0, lang)} apparecchi: ${number(standardQty, 0, lang)} LED standard + ${number(detail.hybridLuminaireQuantity, 0, lang)} Hybrid`
-      : `${number(detail.totalLuminaireQuantity, 0, lang)} apparecchi LED standard`
-    : hasHybrid
-      ? `${number(detail.totalLuminaireQuantity, 0, lang)} luminaires: ${number(standardQty, 0, lang)} standard LED + ${number(detail.hybridLuminaireQuantity, 0, lang)} Hybrid`
-      : `${number(detail.totalLuminaireQuantity, 0, lang)} standard LED luminaires`;
+  const luminaireSummary = luminaireMixSummary(detail, lang);
   const luminaireSectionTitle = it
     ? (hasHybrid ? "Apparecchi LED / Hybrid" : "Apparecchi LED")
     : (hasHybrid ? "LED / Hybrid luminaires" : "LED luminaires");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(...navy);
-  doc.text(luminaireSummary, 14, top + 17);
+  doc.text(luminaireSummary, 14, top + 8);
 
-  section(luminaireSectionTitle, top + 28);
+  section(luminaireSectionTitle, top + 19);
   tableRenderer(doc, {
-    startY: top + 33,
+    startY: top + 24,
     theme: "grid",
     head: [[it ? "Prodotto / modello" : "Product / model", it ? "Tipo" : "Type", it ? "W nom./config." : "W nom./configured", it ? "Quantità" : "Quantity", it ? "Prezzo unitario" : "Unit price", it ? "Importo" : "Amount"]],
     body: [
