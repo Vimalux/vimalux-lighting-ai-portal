@@ -158,7 +158,7 @@ export function generatePdf(row, version) {
   const netContractValue = Math.max(0, Number(calculated.totalContractRevenue ?? result.tcv) || 0);
   const grossContractValue = Number(calculated.customerGrossContractValue ?? netContractValue);
   const summaryAnnualPaymentLabel = isLaaS ? cashLabels.annualLaaS : isFinanced ? cashLabels.annualPayment : cashLabels.annualService;
-  const summaryTcvLabel = cashLabels.contractCash;
+  const summaryTcvLabel = variableAdaptiveFee ? (it ? "Pagamenti complessivi previsti" : "Projected total customer payments") : cashLabels.contractCash;
   const differs = (a,b) => Math.abs(a-b) > 0.000001;
   const effectiveBasis = cashMetrics.recoverablePercent === 100 ? cashLabels.net : cashLabels.effective;
   const actualPaymentLabel = `${summaryAnnualPaymentLabel} (${effectiveBasis})`;
@@ -279,7 +279,7 @@ export function generatePdf(row, version) {
       ...(project.solution?.powerAidEnabled ? [[it ? "Durata Adaptive Dimming" : "Adaptive Dimming service term", `${powerAidYears} ${yearUnit}`]] : []),
       ...(hybridBenefitEur > 0 ? [[it ? "Beneficio Hybrid Solar annuo (incluso nel risparmio energia)" : "Annual Hybrid Solar benefit (included in energy saving)", money(hybridBenefitEur, lang)]] : []),
       ...(differs(netContractValue,grossContractValue) ? [[it ? `TCV netto IVA ${contractYears} anni` : `TCV excl. VAT ${contractYears} years`, money(netContractValue, lang)]] : []),
-      [`${cashLabels.contractCash} (${effectiveBasis})`, money(grossContractValue, lang)],
+      [`${summaryTcvLabel} (${effectiveBasis})`, money(grossContractValue, lang)],
       [it ? "Garanzia apparecchi" : "Luminaire warranty", warrantyLabel(project, lang)],
   ];
   y = doc.lastAutoTable.finalY + 9;
@@ -313,13 +313,12 @@ export function generatePdf(row, version) {
       ...(hybridUnits > 0 ? [["Hybrid Solar", `${number(hybridUnits, 0, lang)} ${luminaireUnit} · ${number(hybridInstalledPvKwp, 2, lang)} kWp · ${number(hybridGridOffsetKwh, 0, lang)} kWh/${annualUnit} ${it ? "offset rete" : lang === "es" ? "ahorro de red" : lang === "da" ? "netreduktion" : "grid offset"}`]] : []),
       [it ? "Controllo connesso" : "Connected control", scope.connected],
       ["CMS", project.solution?.cmsEnabled ? (it ? "Monitoraggio, allarmi e gestione remota" : "Monitoring, alarms and remote management") : (it ? "Non incluso" : "Not included")],
-      ["Adaptive Dimming", scope.adaptive],
-      ...scope.adaptiveNoteRows,
+      ["Adaptive Dimming", calculated.powerAidEnabled ? scope.adaptiveNoteRows?.[0]?.[1] || scope.adaptive : scope.adaptive],
+      ...scope.existingDimmingRows,
       ...(scope.pilotRows || []),
       ...(project.solution?.powerAidEnabled && variableAdaptiveFee ? [[it ? "Adaptive Dimming - Energy Savings as a Service" : "Adaptive Dimming - Energy Savings as a Service", it
-        ? `Quota stimata ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del risparmio incrementale AD verificato. Importo annuo nel piano = acconto indicativo; conguaglio annuale su kWh e prezzo energia concordato. Nessun risparmio AD garantito in assenza di misura.`
-        : `Estimated ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of verified incremental AD saving. Annual amount shown is indicative advance; yearly true-up against measured kWh and agreed energy tariff. Not a fixed fee or guaranteed saving.`]] : []),
-      ...scope.existingDimmingRows,
+        ? `Acconto prudenziale iniziale stimato al ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% del valore del risparmio AD aggiuntivo previsto. La quota definitiva verra concordata nel contratto; conguaglio annuale sul risparmio verificato e sul prezzo energia pattuito. Non e un canone fisso.`
+        : `Conservative initial advance estimated at ${number(project.assumptions?.powerAidCustomerFeePercent, 1, lang)}% of projected incremental AD savings value. Final share subject to contract; annual true-up on verified incremental kWh and agreed energy tariff. Not a fixed fee.`]] : []),
     ],
     headStyles: tableHead, alternateRowStyles: { fillColor: light }, styles: { font: "helvetica", fontSize: 7.6, cellPadding: 1.25 },
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 48, halign: "left" }, 1: { halign: "left" } },
@@ -405,11 +404,22 @@ export function generatePdf(row, version) {
         : (it ? "Nessuna: rate e canoni fissi per i rispettivi periodi contrattuali" : "None: instalments and service fees fixed for their respective contractual terms")],
       [it ? "Modello commerciale" : "Commercial model", displayDealType],
       [it ? "Garanzia apparecchi" : "Luminaire warranty", warrantyLabel(project, lang)],
+      ...(Number(project.solution?.warrantyYears) > 0 && Number(project.solution.warrantyYears) < contractYears
+        ? [[it ? "Periodo oltre garanzia" : "After-warranty period", it
+          ? `Garanzia apparecchi: ${Math.round(project.solution.warrantyYears)} anni; contratto: ${contractYears} anni. Gli anni restanti richiedono copertura economica o condizioni di manutenzione concordate.`
+          : `Luminaire warranty: ${Math.round(project.solution.warrantyYears)} years; service term: ${contractYears} years. Remaining years require an agreed maintenance or risk provision.`]] : []),
+      [it ? "Manutenzione - ipotesi" : "Maintenance - assumption", it
+        ? `Costo storico ${number(project.assumptions?.existingMaintenance,0,lang)} EUR/PL/anno; costo stimato dopo intervento ${number(project.assumptions?.newMaintenance,0,lang)} EUR/PL/anno. Da verificare con Molinaro.`
+        : `Historical cost ${number(project.assumptions?.existingMaintenance,0,lang)} EUR/point/year; estimated post-upgrade ${number(project.assumptions?.newMaintenance,0,lang)} EUR/point/year. Validate with operator.`],
     ],
     headStyles: tableHead, alternateRowStyles: { fillColor: light }, styles: { font: "helvetica", fontSize: 6.8, cellPadding: 0.8 },
     ...alignedTable({ 0: "left", 1: "right" }),
     margin: { left: 14, right: 14, bottom: 18 },
   });
+
+  // Use the remaining area beneath the assumptions table for CAPEX when possible.
+  doc.__vimaluxProposalAssumptionsPage = doc.getNumberOfPages();
+  doc.__vimaluxProposalAssumptionsEndY = doc.lastAutoTable?.finalY;
 
   // Keep the Planner transition in the closing conditions instead of forcing an
   // otherwise nearly empty intermediate page in the customer PDF.
